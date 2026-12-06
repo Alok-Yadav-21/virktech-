@@ -149,3 +149,28 @@ test('vape profit is its own report: 3 sold at £20 that cost £8 = £36', async
   expect(Math.round((dash.revenueLast30Days - revenueBefore) * 100) / 100).toBe(60)
   expect((await as.customer.get('/api/vapes/dashboard')).status).toBe(403)
 })
+
+test('the admin vape product list can be paged and searched, and the unpaged list is unchanged', async () => {
+  const total = (await as.admin.get('/api/vapes/products?all=1')).body.length // no limit: every row, as before
+  expect(total).toBeGreaterThan(3)
+
+  const page = await as.admin.get('/api/vapes/products?all=1&limit=2&offset=0')
+  expect(page.status).toBe(200)
+  expect(page.body.length, 'a page is only as long as asked').toBe(2)
+  expect(Number(page.headers['x-total-count']), 'the full count is in the header').toBe(total)
+  expect(page.body[0], 'the paging count is not part of a row').not.toHaveProperty('total_count')
+  const next = await as.admin.get('/api/vapes/products?all=1&limit=2&offset=2')
+  expect(next.body.map((p) => p.id), 'the next page is different rows').not.toEqual(page.body.map((p) => p.id))
+
+  const name = page.body[0].name
+  const found = await as.admin.get(`/api/vapes/products?all=1&limit=50&q=${encodeURIComponent(name)}`)
+  expect(found.body.some((p) => p.name === name), 'search finds by name').toBe(true)
+  expect(Number(found.headers['x-total-count'])).toBe(found.body.length)
+  const byBrand = await as.admin.get(`/api/vapes/products?all=1&limit=50&q=${encodeURIComponent(page.body[0].brand)}`)
+  expect(byBrand.body.every((p) => p.brand === page.body[0].brand || p.name.includes(page.body[0].brand) || (p.flavour ?? '').includes(page.body[0].brand)), 'search matches brand').toBe(true)
+  expect((await as.admin.get('/api/vapes/products?all=1&limit=50&q=zzzznotathing')).body, 'no match').toEqual([])
+  expect((await as.admin.get('/api/vapes/products?all=1&limit=50&q=50%25')).status, 'a literal % is safe').toBe(200)
+
+  expect((await as.customer.get('/api/vapes/products?all=1&limit=2')).status, 'paged list is still admin only').toBe(403)
+  expect((await request(app).get('/api/vapes/products?limit=2')).body.length, 'public list ignores paging and shows only active').toBeGreaterThan(0)
+})

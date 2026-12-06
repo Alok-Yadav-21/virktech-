@@ -11,6 +11,7 @@ export const vapeBrands = crud({
 // One product = one flavour and strength of one brand, each with its own stock and price.
 export const vapeProducts = crud({
   table: 'vape_products', required: ['name', 'brandId', 'kind', 'price', 'costPrice'], order: 't.id', softDelete: true,
+  search: ['t.name', 't.flavour', 'b.name', 't.barcode'], // the admin list is paged and searched on these
   join: 'JOIN vape_brands b ON b.id = t.brand_id',
   extra: `, b.name AS brand,
     COALESCE((SELECT sum(s.stock) FROM vape_stock s JOIN branches br ON br.id = s.branch_id AND br.active = true WHERE s.product_id = t.id), 0)::int AS "stockTotal"`,

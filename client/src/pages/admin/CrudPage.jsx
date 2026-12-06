@@ -8,7 +8,7 @@ import DataTable from '../../components/DataTable'
 import FormModal from '../../components/FormModal'
 
 // One admin list+form page, driven by a config (see catalogueConfig.jsx).
-export default function CrudPage({ title, url, query, noun, columns, fields, defaults, deleteVerb = 'Delete', searchable = false, rowActions = [] }) {
+export default function CrudPage({ title, url, query, noun, columns, fields, defaults, deleteVerb = 'Delete', searchable = false, searchHint, rowActions = [] }) {
   const [q, setQ] = useState('')
   const search = useDebounce(q.trim())
   const listUrl = `${url}?${query ? `${query}&` : ''}all=1${searchable ? `&limit=100${search ? `&q=${encodeURIComponent(search)}` : ''}` : ''}`
@@ -55,7 +55,7 @@ export default function CrudPage({ title, url, query, noun, columns, fields, def
         <h3 className="mb-0">{title}</h3>
         <button className="btn btn-primary" onClick={() => setEditing({})}>Add {noun.toLowerCase()}</button>
       </div>
-      {searchable && <ListFilters q={q} onQ={setQ} shown={data?.length ?? 0} total={total} placeholder={`Search ${title.toLowerCase()} by name, email or phone`} />}
+      {searchable && <ListFilters q={q} onQ={setQ} shown={data?.length ?? 0} total={total} placeholder={searchHint ?? `Search ${title.toLowerCase()} by name, email or phone`} />}
       {loading && !data && <div className="spinner-border" />}
       {error && <div className="alert alert-danger">Could not load {title.toLowerCase()}.</div>}
       {data && <DataTable columns={columns} rows={data} onEdit={setEditing} onDelete={remove} deleteLabel={deleteVerb} extra={extra} />}

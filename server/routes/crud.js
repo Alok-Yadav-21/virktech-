@@ -2,16 +2,19 @@ import { Router } from 'express'
 import { query } from '../db.js'
 import { protect, requireRole } from '../middleware/auth.js'
 import { fail as bad, wrap } from '../utils/validate.js'
+import { pageOf, likeOf, sendPage } from '../utils/paging.js'
 
 // Generic list/get/create/update/delete for the admin-managed catalogue tables.
 // `fields` maps client key -> column; it is the only source of SQL identifiers, never request data.
-export default function crud({ table, fields, required = [], join = '', extra = '', adminExtra = '', adminFields = {}, order = 't.id', softDelete = false, setup }) {
+// `search` (optional) lists the SQL columns ?q= matches, which turns on the paged admin list (?all=1&limit=&offset=&q=) for big tables.
+export default function crud({ table, fields, required = [], join = '', extra = '', adminExtra = '', adminFields = {}, order = 't.id', softDelete = false, search = [], setup }) {
   const router = Router()
-  const build = (cols, more) => `SELECT t.id, ${Object.entries(cols).map(([k, c]) => `t.${c} AS "${k}"`).join(', ')}${extra}${more} FROM ${table} t ${join}`
+  const build = (cols, more, tail = '') => `SELECT t.id, ${Object.entries(cols).map(([k, c]) => `t.${c} AS "${k}"`).join(', ')}${extra}${more}${tail} FROM ${table} t ${join}`
   // adminExtra / adminFields (e.g. branch staff, bought-for price) are read and written by admin only, never in the public reads.
   const writable = { ...fields, ...adminFields }
   const select = build(fields, '')
   const adminSelect = build(writable, adminExtra)
+  const pagedSelect = build(writable, adminExtra, ', count(*) OVER() AS total_count')
   const admin = [protect, requireRole('admin')]
 
   const one = async (id, admin = false) => (await query(`${admin ? adminSelect : select} WHERE t.id = $1`, [id])).rows[0]
@@ -31,6 +34,16 @@ export default function crud({ table, fields, required = [], join = '', extra = 
     (req.query.all ? protect(req, res, (e) => (e ? next(e) : requireRole('admin')(req, res, next))) : next())
   router.get('/', allGuard,
     wrap(async (req, res) => {
+      // Big admin lists (the vape catalogue runs to thousands) are paged and searched here, never sent whole. Without ?limit= the
+      // list is unchanged, so every existing caller keeps working.
+      if (req.query.all && req.query.limit && search.length) {
+        const { limit, offset } = pageOf(req)
+        const args = []
+        let w = ''
+        if (req.query.q) { args.push(likeOf(req.query.q)); w = `WHERE (${search.map((c) => `${c} ILIKE $1`).join(' OR ')})` }
+        const rows = (await query(`${pagedSelect} ${w} ORDER BY ${order} LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, limit, offset])).rows
+        return sendPage(res, rows, ({ total_count, ...r }) => r)
+      }
       const where = req.query.all || !('active' in fields) ? '' : 'WHERE t.active = true'
       res.json((await query(`${req.query.all ? adminSelect : select} ${where} ORDER BY ${order}`)).rows)
     }))

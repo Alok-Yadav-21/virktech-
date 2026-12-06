@@ -7,7 +7,7 @@ const active = { key: 'active', label: 'Active', render: (r) => <span className=
 const activeField = { name: 'active', label: 'Active', type: 'checkbox' }
 
 export const products = {
-  title: 'Vape products', noun: 'Vape product', url: '/vapes/products',
+  title: 'Vape products', noun: 'Vape product', url: '/vapes/products', searchable: true, searchHint: 'Search vape products by name, flavour, brand or barcode',
   defaults: { kind: 'E-liquid', flavourGroup: 'Unflavoured', nicotineMg: 0, active: true },
   columns: [
     { key: 'image', label: '', render: (r) => r.image && <img src={r.image} alt="" width="48" height="36" className="object-fit-cover rounded" /> },
