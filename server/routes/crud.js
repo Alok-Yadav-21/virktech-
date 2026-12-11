@@ -7,7 +7,7 @@ import { pageOf, likeOf, sendPage } from '../utils/paging.js'
 // Generic list/get/create/update/delete for the admin-managed catalogue tables.
 // `fields` maps client key -> column; it is the only source of SQL identifiers, never request data.
 // `search` (optional) lists the SQL columns ?q= matches, which turns on the paged admin list (?all=1&limit=&offset=&q=) for big tables.
-export default function crud({ table, fields, required = [], join = '', extra = '', adminExtra = '', adminFields = {}, order = 't.id', softDelete = false, search = [], setup }) {
+export default function crud({ table, fields, required = [], join = '', extra = '', adminExtra = '', adminFields = {}, order = 't.id', softDelete = false, search = [], filters = {}, setup }) {
   const router = Router()
   const build = (cols, more, tail = '') => `SELECT t.id, ${Object.entries(cols).map(([k, c]) => `t.${c} AS "${k}"`).join(', ')}${extra}${more}${tail} FROM ${table} t ${join}`
   // adminExtra / adminFields (e.g. branch staff, bought-for price) are read and written by admin only, never in the public reads.
@@ -39,8 +39,15 @@ export default function crud({ table, fields, required = [], join = '', extra = 
       if (req.query.all && req.query.limit && search.length) {
         const { limit, offset } = pageOf(req)
         const args = []
-        let w = ''
-        if (req.query.q) { args.push(likeOf(req.query.q)); w = `WHERE (${search.map((c) => `${c} ILIKE $1`).join(' OR ')})` }
+        const conds = []
+        if (req.query.q) { args.push(likeOf(req.query.q)); conds.push(`(${search.map((c) => `${c} ILIKE $${args.length}`).join(' OR ')})`) }
+        // filters: { queryName: 'sql column' }, whole numbers only, e.g. ?categoryId=5
+        for (const [k, col] of Object.entries(filters)) {
+          if (req.query[k] === undefined) continue
+          if (!Number.isInteger(+req.query[k])) throw bad(400, `${k} must be a number`)
+          args.push(+req.query[k]); conds.push(`${col} = $${args.length}`)
+        }
+        const w = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
         const rows = (await query(`${pagedSelect} ${w} ORDER BY ${order} LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, limit, offset])).rows
         return sendPage(res, rows, ({ total_count, ...r }) => r)
       }
