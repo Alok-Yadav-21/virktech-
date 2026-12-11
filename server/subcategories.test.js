@@ -3,7 +3,7 @@ import request from 'supertest'
 import app from './app.js'
 import pool, { query } from './db.js'
 
-// Categories have two levels: a main category, or a sub-category under a main one.
+// Categories nest to any depth; a category cannot go under itself or its own descendants.
 const admin = request.agent(app)
 const clean = () => query("DELETE FROM categories WHERE name LIKE 'Test Cat %'")
 
@@ -13,7 +13,7 @@ beforeAll(async () => {
 })
 afterAll(async () => { await clean(); await pool.end() })
 
-test('sub-categories sit under a main category, two levels only, and show as "Parent › Child"', async () => {
+test('sub-categories nest to any depth and show as "Parent › Child"', async () => {
   const main = (await admin.post('/api/categories').send({ name: 'Test Cat Main' })).body
   expect(main.parentId).toBeNull()
   const child = await admin.post('/api/categories').send({ name: 'Test Cat Child', parentId: main.id })
@@ -21,15 +21,19 @@ test('sub-categories sit under a main category, two levels only, and show as "Pa
   expect(child.body.parentId).toBe(main.id)
   expect(child.body.label).toBe('Test Cat Main › Test Cat Child')
 
-  expect((await admin.post('/api/categories').send({ name: 'Test Cat Grand', parentId: child.body.id })).status, 'third level').toBe(400)
+  const grand = await admin.post('/api/categories').send({ name: 'Test Cat Grand', parentId: child.body.id })
+  expect(grand.status, 'third level is fine').toBe(201)
+  expect(grand.body.label).toBe('Test Cat Main › Test Cat Child › Test Cat Grand')
+  expect((await admin.put(`/api/categories/${main.id}`).send({ parentId: grand.body.id })).status, 'under its own grandchild').toBe(400)
   expect((await admin.put(`/api/categories/${main.id}`).send({ parentId: main.id })).status, 'own parent').toBe(400)
   expect((await admin.put(`/api/categories/${main.id}`).send({ parentId: child.body.id })).status, 'under its own child').toBe(400)
   expect((await admin.post('/api/categories').send({ name: 'Test Cat Bad', parentId: 999999 })).status, 'no such parent').toBe(400)
   expect((await admin.delete(`/api/categories/${main.id}`)).status, 'parent still has a child').toBeGreaterThanOrEqual(400)
 
   const other = (await admin.post('/api/categories').send({ name: 'Test Cat Other' })).body
-  expect((await admin.put(`/api/categories/${other.id}`).send({ parentId: main.id })).status, 'a childless main can move under another').toBe(200)
+  expect((await admin.put(`/api/categories/${other.id}`).send({ parentId: main.id })).status, 'a main can move under another').toBe(200)
   expect((await admin.put(`/api/categories/${other.id}`).send({ parentId: '' })).body.parentId, 'and back to main').toBeNull()
+  expect((await admin.delete(`/api/categories/${grand.body.id}`)).status).toBe(200)
   expect((await admin.delete(`/api/categories/${child.body.id}`)).status).toBe(200)
   expect((await admin.delete(`/api/categories/${main.id}`)).status).toBe(200)
 })

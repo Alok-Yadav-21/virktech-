@@ -133,6 +133,7 @@ export default function App() {
         <Route key="rep" path="reports/:branchId?" element={<Reports />} />, // one page, so a chosen date range survives clicking into a branch
         <Route key="hours" path="hours" element={<Hours />} />,
         <Route key="cats" path="categories" element={<Categories />} />,
+        <Route key="cats2" path="categories/:id" element={<Categories />} />,
         ...Object.entries({ ...catalogue, ...userPages }).map(([path, cfg]) => <Route key={path} path={path} element={<CrudPage key={path} {...cfg} />} />),
       ])}
     </Routes>

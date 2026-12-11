@@ -113,4 +113,4 @@ Everything vape lives in its own tables (`vape_*`, migration 003), routes (`serv
 
 ## Sub-categories (added on request)
 
-Electronics categories have two levels: a main category or a sub-category under one (`categories.parent_id`, migration 016; checked in `routes/catalogue.js`, `label` is "Parent › Child"). Admin's Categories page (`pages/admin/Categories.jsx`) shows main categories as icon cards with their sub-categories inside. A parent with sub-categories cannot be deleted. Products and the staff Add stock tiles use the flat list with the `label`.
+Electronics categories nest to **any depth** (`categories.parent_id`, migration 016; `routes/catalogue.js` refuses a parent that would make a loop; `label` is the full path "Laptops › MacBook › MacBook Air"). Admin's Categories page (`pages/admin/Categories.jsx`, `/admin/categories/:id?`) shows icon tiles; click one to open it and see or add what is inside, with a breadcrumb. A category with sub-categories cannot be deleted. Products and the staff Add stock tiles use the flat list with the `label`.
