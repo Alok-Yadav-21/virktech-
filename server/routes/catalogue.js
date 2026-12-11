@@ -43,7 +43,6 @@ export const services = crud({
 // Stock is per branch (see routes/stock.js); products only report the total across active branches.
 export const products = crud({
   table: 'products', required: ['name', 'categoryId', 'price', 'costPrice'], order: 't.id', softDelete: true,
-  filters: { categoryId: 't.category_id' }, // ?categoryId= on the paged list: the products inside one category
   search: ['t.name', 't.brand', 't.barcode'], // the name box's suggestions (?all=1&limit=&q=), admin only
   join: 'JOIN categories c ON c.id = t.category_id',
   extra: `, c.name AS category,

@@ -6,8 +6,6 @@ import useFetch from '../../hooks/useFetch'
 import Icon from '../../components/ui/Icon'
 import FormModal from '../../components/FormModal'
 import { iconFor } from '../inventory/KindTiles'
-import { products as productCfg } from './catalogueConfig'
-import { gbp } from '../../format'
 
 // Categories as picture tiles, any depth: click a tile to open it and see (and add) the categories inside it.
 // /admin/categories = the main ones; /admin/categories/:id = what is inside that category.
@@ -17,8 +15,6 @@ export default function Categories() {
   const navigate = useNavigate()
   const { data, loading, error, reload } = useFetch('/categories?all=1')
   const [editing, setEditing] = useState(null) // null = closed, {} = new, row = edit
-  const [product, setProduct] = useState(null) // the product form: {} = new in this category, row = edit
-  const inHere = useFetch(here ? `/products?all=1&limit=100&categoryId=${here}` : null)
 
   const all = data || []
   const byId = (i) => all.find((c) => c.id === i)
@@ -37,14 +33,6 @@ export default function Categories() {
     else await api.post('/categories', body)
     toast.success('Category saved')
     setEditing(null)
-    reload()
-  }
-  const saveProduct = async (v) => {
-    if (product.id) await api.put(`/products/${product.id}`, v)
-    else await api.post('/products', v)
-    toast.success('Product saved')
-    setProduct(null)
-    inHere.reload()
     reload()
   }
   const remove = async (c) => {
@@ -68,7 +56,6 @@ export default function Categories() {
         <h3 className="mb-0">{current ? current.name : 'Categories'}</h3>
         <div className="d-flex gap-2">
           {current && <button className="btn btn-outline-secondary" onClick={() => setEditing(current)}>Edit this category</button>}
-          {current && <button className="btn btn-outline-primary" onClick={() => setProduct({})}><Icon name="plus" size={16} /> Add product here</button>}
           <button className="btn btn-primary" onClick={() => setEditing({ parentId: here ?? '' })}>
             <Icon name="plus" size={16} /> {current ? 'Add sub-category' : 'Add category'}
           </button>
@@ -76,7 +63,7 @@ export default function Categories() {
       </div>
       {loading && !data && <div className="spinner-border" />}
       {error && <div className="alert alert-danger">Could not load categories.</div>}
-      {data && !tiles.length && !(inHere.data || []).length && <p className="text-secondary">{current ? `Nothing inside ${current.name} yet. Use Add sub-category or Add product here.` : 'No categories yet.'}</p>}
+      {data && !tiles.length && <p className="text-secondary">{current ? `Nothing inside ${current.name} yet. Use Add sub-category.` : 'No categories yet.'}</p>}
       <div className="row g-3">
         {tiles.map((c) => (
           <div key={c.id} className="col-12 col-md-6 col-xl-4">
@@ -98,36 +85,6 @@ export default function Categories() {
           </div>
         ))}
       </div>
-      {current && !!(inHere.data || []).length && (
-        <>
-          <h5 className="mt-4">Products in {current.name}</h5>
-          <div className="table-responsive">
-            <table className="table align-middle">
-              <thead><tr><th>Name</th><th>Price</th><th>Stock (all branches)</th><th /></tr></thead>
-              <tbody>
-                {inHere.data.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.name}<span className="d-block small text-secondary">{p.brand}</span></td>
-                    <td>{gbp(p.price)}</td>
-                    <td>{p.stockTotal}</td>
-                    <td className="text-end"><button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setProduct(p)}>Edit</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-      {product && (
-        <FormModal
-          key={product.id ?? 'new-product'}
-          title={product.id ? 'Edit product' : `Add product to ${current?.name}`}
-          fields={productCfg.fields.map((f) => (f.optionsFrom ? { ...f, options: all.map((c) => ({ value: c.id, label: c.label })) } : f))}
-          initial={product.id ? product : { ...productCfg.defaults, categoryId: here }}
-          onSubmit={saveProduct}
-          onHide={() => setProduct(null)}
-        />
-      )}
       {editing && (
         <FormModal
           key={editing.id ?? `new-${editing.parentId ?? ''}`}
