@@ -3,7 +3,6 @@ import toast from 'react-hot-toast'
 import api, { errMsg } from '../../api'
 import useFetch from '../../hooks/useFetch'
 import useDebounce from '../../hooks/useDebounce'
-import useIdleLogout from '../../hooks/useIdleLogout'
 import { Chip, EmptyState, ErrorState } from '../../components/ui/primitives'
 import PinPad from '../../components/PinPad'
 import TillCrew from './TillCrew'
@@ -31,8 +30,8 @@ export default function Till() {
     window.close()
     window.location.assign('/')
   }
-  // Nobody touching the till for 3 hours: sign out so the next person at the counter has to type their own PIN.
-  useIdleLogout(() => logOut().then(() => toast('Logged out after 3 hours of inactivity')), !!me, 3 * 60 * 60 * 1000)
+  // No idle timer: a till at the counter is not left alone the way a dashboard is, so it stays open until someone logs out or
+  // presses Close till. (Its cookie still ends after 12 hours, server side.)
 
   if (me === undefined) return <div className="text-center py-5"><div className="spinner-border" /></div>
   if (!me) return <TillLogin onSignedIn={loadMe} />

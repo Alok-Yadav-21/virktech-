@@ -23,7 +23,8 @@ export function AuthProvider({ children }) {
   // quiet: the caller decides what to show, because a 422 means "ask which branch", not an error.
   const pinLogin = (pin, branchId) => api.post('/auth/pin-login', { pin, branchId }, { quiet: true }).then((r) => (setUser(r.data), r.data))
   const register = (form) => api.post('/auth/register', form).then((r) => (setUser(r.data), r.data))
-  const logout = () => api.post('/auth/logout').then(() => setUser(null))
+  // keepLogin: sign this dashboard out but leave the staff member's live sign-in held, because the till in this browser is using it.
+  const logout = ({ keepLogin = false } = {}) => api.post('/auth/logout', { keepLogin }).then(() => setUser(null))
 
   return <AuthContext.Provider value={{ user, loading, login, pinLogin, register, logout, refresh }}>{children}</AuthContext.Provider>
 }

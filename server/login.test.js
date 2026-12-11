@@ -240,3 +240,31 @@ test('admin dashboard lists who is active and where: signed in or on shift, nobo
   await dash(staff, PIN, blv)
   expect((await staff.get('/api/users/active')).status, 'staff cannot see it').toBe(403)
 })
+
+test('a dashboard timeout that keeps the login leaves the till open, and closing the till then frees it', async () => {
+  await atBranch(); await free(); await clear()
+  const desk = request.agent(app) // one browser: the dashboard and the till share one sign-in
+  expect((await dash(desk)).status).toBe(200)
+  expect((await till(desk)).status).toBe(200)
+  expect((await desk.get('/api/till/me')).body.onShift).toBe(true)
+
+  // The dashboard's idle timeout, sent while the till is open in the same browser.
+  expect((await desk.post('/api/auth/logout').send({ keepLogin: true })).status).toBe(200)
+  expect((await desk.get('/api/auth/me')).status, 'the dashboard is signed out').toBe(401)
+  expect((await desk.get('/api/till/me')).status, 'the till is still open').toBe(200)
+  expect((await desk.get('/api/till/me')).body.onShift, 'and still on shift').toBe(true)
+  expect((await dash(request.agent(app))).status, 'the login is still held, so another device is refused').toBe(409)
+
+  expect((await desk.post('/api/till/logout').send({ endShift: true })).status, 'Close till').toBe(200)
+  expect(await open(), 'the shift is over').toBe(0)
+  expect((await dash(request.agent(app))).status, 'and the login is free again').toBe(200)
+})
+
+test('a normal dashboard logout still ends the whole login, till included', async () => {
+  await atBranch(); await free(); await clear()
+  const desk = request.agent(app)
+  await dash(desk); await till(desk)
+  expect((await desk.post('/api/auth/logout').send({})).status).toBe(200) // no keepLogin: someone pressed Log out
+  expect((await desk.get('/api/till/me')).status, 'the till went with it').toBe(401)
+  expect((await dash(request.agent(app))).status, 'and the login is free').toBe(200)
+})

@@ -69,9 +69,11 @@ router.post('/pin-login', pinLimiter, wrap(async (req, res) => {
 }))
 
 // Logging out gives up the staff member's live sign-in, which also ends the till if it was opened from this login.
+// keepLogin: true is the dashboard's idle timeout in a browser that has the till open: it signs the dashboard out but keeps the
+// login, so the till carries on. Closing the till then frees it, because no dashboard cookie is left to hold it.
 router.post('/logout', wrap(async (req, res) => {
   const c = claimsOf(req, 'token')
-  if (c) await releaseLogin(c.id, c.sid)
+  if (c && req.body?.keepLogin !== true) await releaseLogin(c.id, c.sid)
   res.clearCookie('token', COOKIE)
   res.json({ ok: true })
 }))
