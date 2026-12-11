@@ -23,8 +23,9 @@ router.get('/', wrap(async (req, res) => {
   res.json(rows)
 }))
 
-// Set the counted stock for one product at one branch.
-router.patch('/:productId', wrap(async (req, res) => {
+// Set the counted stock for one product at one branch. Admin only: staff add pieces (POST /api/branch/stock/add), they
+// do not overwrite a count.
+router.patch('/:productId', requireRole('admin'), wrap(async (req, res) => {
   const branchId = branchFor(req)
   const { stock } = req.body
   if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw fail(400, 'Stock must be a whole number, 0 or more')

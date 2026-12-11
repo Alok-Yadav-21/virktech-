@@ -4,7 +4,7 @@ import app from './app.js'
 import { branchOf, atPinBranch } from './test/atBranch.js'
 import pool, { query } from './db.js'
 
-// Deliveries add stock, cost feeds the margin report, and branch scope holds. Uses the demo users from the seed.
+// Deliveries add stock, cost feeds the margin report, and only admin can record them. Uses the demo users from the seed.
 const PW = 'Password123!'
 const as = {}
 let blv, sid, product, startStock
@@ -23,7 +23,8 @@ async function login(email) {
   return agent
 }
 const stockAt = async (branchId) => (await query('SELECT COALESCE(max(stock), 0)::int AS n FROM branch_stock WHERE branch_id = $1 AND product_id = $2', [branchId, product.id])).rows[0].n
-const body = (qty, unitCost, extra = {}) => ({ supplier: 'Test Wholesale', items: [{ productId: product.id, qty, unitCost }], ...extra })
+// Admin names the branch (staff cannot record deliveries any more), so every body carries one unless a test removes it.
+const body = (qty, unitCost, extra = {}) => ({ supplier: 'Test Wholesale', branchId: blv, items: [{ productId: product.id, qty, unitCost }], ...extra })
 
 beforeAll(async () => {
   blv = (await query("SELECT id FROM branches WHERE area = 'Belvedere'")).rows[0].id
@@ -51,60 +52,67 @@ test('customers and strangers cannot use deliveries or margins', async () => {
 })
 
 test('receiving a delivery adds stock; editing changes it by the difference; deleting takes it back', async () => {
-  const made = await as.staff.post('/api/deliveries').send(body(100, 10))
+  const made = await as.admin.post('/api/deliveries').send(body(100, 10))
   expect(made.status).toBe(201)
   expect(made.body.units).toBe(100)
   expect(made.body.totalCost).toBe(1000)
   expect(made.body.branch.id).toBe(blv)
   expect(await stockAt(blv)).toBe(startStock + 100)
 
-  const edited = await as.staff.put(`/api/deliveries/${made.body.id}`).send(body(120, 10))
+  const edited = await as.admin.put(`/api/deliveries/${made.body.id}`).send(body(120, 10))
   expect(edited.status).toBe(200)
   expect(await stockAt(blv)).toBe(startStock + 120)
 
-  expect((await as.staff.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
   expect(await stockAt(blv)).toBe(startStock)
-  expect((await as.staff.get(`/api/deliveries/${made.body.id}`)).status).toBe(404)
+  expect((await as.admin.get(`/api/deliveries/${made.body.id}`)).status).toBe(404)
 })
 
 test('a delivery cannot be removed once its stock has been sold', async () => {
-  const made = await as.staff.post('/api/deliveries').send(body(5, 10))
+  const made = await as.admin.post('/api/deliveries').send(body(5, 10))
   await query('UPDATE branch_stock SET stock = 2 WHERE branch_id = $1 AND product_id = $2', [blv, product.id]) // 3 of the 5 "sold"
-  const r = await as.staff.delete(`/api/deliveries/${made.body.id}`)
+  const r = await as.admin.delete(`/api/deliveries/${made.body.id}`)
   expect(r.status).toBe(409)
   expect(await stockAt(blv)).toBe(2) // nothing half-done
   await query('UPDATE branch_stock SET stock = $3 WHERE branch_id = $1 AND product_id = $2', [blv, product.id, startStock + 5])
-  expect((await as.staff.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
-})
-
-test('bad input is refused with a clear message', async () => {
-  expect((await as.staff.post('/api/deliveries').send({ supplier: '', items: body(1, 1).items })).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send(body(0, 10))).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send(body(1.5, 10))).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send(body(1, -1))).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send(body(1, 10, { receivedOn: '2026-02-31' }))).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send({ supplier: 'x', items: [] })).status).toBe(400)
-  const dup = { supplier: 'x', items: [{ productId: product.id, qty: 1, unitCost: 1 }, { productId: product.id, qty: 1, unitCost: 1 }] }
-  expect((await as.staff.post('/api/deliveries').send(dup)).status).toBe(400)
-  expect((await as.staff.post('/api/deliveries').send({ ...body(1, 1), items: [{ productId: 999999, qty: 1, unitCost: 1 }] })).status).toBe(400)
-})
-
-test('staff stay in their own branch; admin names the branch', async () => {
-  expect((await as.staff.post('/api/deliveries').send(body(1, 1, { branchId: sid }))).status).toBe(403)
-  expect((await as.admin.post('/api/deliveries').send(body(1, 1))).status).toBe(400) // no branch chosen
-  const made = await as.admin.post('/api/deliveries').send(body(7, 3, { branchId: sid }))
-  expect(made.status).toBe(201)
-  expect((await as.staff.get(`/api/deliveries/${made.body.id}`)).status).toBe(404) // Sidcup delivery, Belvedere staff
-  expect((await as.staff.put(`/api/deliveries/${made.body.id}`).send(body(1, 1))).status).toBe(404)
-  expect((await as.staff.delete(`/api/deliveries/${made.body.id}`)).status).toBe(404)
-  const list = await as.staff.get('/api/deliveries')
-  expect(list.body.every((d) => d.branch.id === blv)).toBe(true)
   expect((await as.admin.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
 })
 
+test('bad input is refused with a clear message', async () => {
+  expect((await as.admin.post('/api/deliveries').send({ supplier: '', items: body(1, 1).items })).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send(body(0, 10))).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send(body(1.5, 10))).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send(body(1, -1))).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send(body(1, 10, { receivedOn: '2026-02-31' }))).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send({ supplier: 'x', items: [] })).status).toBe(400)
+  const dup = { supplier: 'x', items: [{ productId: product.id, qty: 1, unitCost: 1 }, { productId: product.id, qty: 1, unitCost: 1 }] }
+  expect((await as.admin.post('/api/deliveries').send(dup)).status).toBe(400)
+  expect((await as.admin.post('/api/deliveries').send({ ...body(1, 1), items: [{ productId: 999999, qty: 1, unitCost: 1 }] })).status).toBe(400)
+})
+
+test('only admin can use deliveries, and admin must name the branch', async () => {
+  const mine = await as.admin.post('/api/deliveries').send(body(1, 1))
+  expect(mine.status).toBe(201)
+  const id = mine.body.id
+  // Staff add pieces from the stock screen. Recording, reading, editing or undoing a delivery (which carries prices) is admin's.
+  for (const [what, r] of [
+    ['list', await as.staff.get('/api/deliveries')],
+    ['read', await as.staff.get(`/api/deliveries/${id}`)],
+    ['record', await as.staff.post('/api/deliveries').send(body(1, 1))],
+    ['edit', await as.staff.put(`/api/deliveries/${id}`).send(body(1, 1))],
+    ['undo', await as.staff.delete(`/api/deliveries/${id}`)],
+  ]) expect(r.status, `staff ${what}`).toBe(403)
+
+  expect((await as.admin.post('/api/deliveries').send(body(1, 1, { branchId: undefined }))).status, 'no branch chosen').toBe(400)
+  const other = await as.admin.post('/api/deliveries').send(body(7, 3, { branchId: sid }))
+  expect(other.status).toBe(201)
+  expect((await as.admin.delete(`/api/deliveries/${other.body.id}`)).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${id}`)).status).toBe(204)
+})
+
 test('margins show bought price, sold price and the profit between them', async () => {
-  const a = await as.staff.post('/api/deliveries').send(body(100, 10))
-  const b = await as.staff.post('/api/deliveries').send(body(100, 12))
+  const a = await as.admin.post('/api/deliveries').send(body(100, 10))
+  const b = await as.admin.post('/api/deliveries').send(body(100, 12))
   const rows = (await as.admin.get(`/api/margins?q=${encodeURIComponent((await query('SELECT name FROM products WHERE id = $1', [product.id])).rows[0].name)}`)).body
   const m = rows.find((r) => r.productId === product.id)
   expect(m.cost).toBe(11) // weighted average of 100 @ 10 and 100 @ 12
@@ -131,8 +139,8 @@ test('margins show bought price, sold price and the profit between them', async 
   } finally {
     await query("DELETE FROM orders WHERE reference LIKE 'TEST-MARGIN-%'")
   }
-  await as.staff.delete(`/api/deliveries/${a.body.id}`)
-  await as.staff.delete(`/api/deliveries/${b.body.id}`)
+  await as.admin.delete(`/api/deliveries/${a.body.id}`)
+  await as.admin.delete(`/api/deliveries/${b.body.id}`)
 })
 
 test('profit counts every item: sales with no recorded cost and repair profit are shown, not dropped', async () => {

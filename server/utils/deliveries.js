@@ -16,15 +16,12 @@ const SELECT = `
   LEFT JOIN (SELECT delivery_id, sum(qty) AS units, sum(qty * unit_cost) AS cost, count(*) AS lines
              FROM delivery_items GROUP BY delivery_id) t ON t.delivery_id = d.id`
 
-const TODAY = "(d.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date"
-
 // Scoped read, like findOrders: staff only ever see their own branch's deliveries.
-export async function findDeliveries(user, { id, q, today, limit = 100, offset = 0 } = {}) {
+export async function findDeliveries(user, { id, q, limit = 100, offset = 0 } = {}) {
   const scope = scopeClause(user, { branch: 'd.branch_id' })
   const where = [scope.sql]
   const params = [...scope.params]
   if (id) { params.push(id); where.push(`d.id = $${params.length}`) }
-  if (today) where.push(TODAY) // the till shows one UK day only
   if (q) {
     params.push(likeOf(q))
     where.push(`(d.reference ILIKE $${params.length} OR d.supplier ILIKE $${params.length})`)

@@ -8,12 +8,12 @@ import { stockDeltas } from '../utils/rules.js'
 import { findDeliveries, toDelivery, itemsOf, readHead, readItems, checkProducts, applyDeltas, writeItems, receiveDelivery } from '../utils/deliveries.js'
 
 const router = Router()
-router.use(protect, requireRole('staff', 'admin'))
+router.use(protect, requireRole('admin')) // staff add pieces from the stock screen; deliveries and their prices are admin's
 
 // Out-of-scope ids get 404, like orders and repairs.
 async function load(req) {
   const id = Number(req.params.id)
-  const [row] = Number.isInteger(id) ? await findDeliveries(req.user, { id, today: req.user.role === 'staff' }) : []
+  const [row] = Number.isInteger(id) ? await findDeliveries(req.user, { id }) : []
   if (!row) throw fail(404, 'Delivery not found')
   return row
 }
@@ -24,7 +24,7 @@ const respond = async (req, res, id, status = 200) => {
 
 router.get('/', wrap(async (req, res) => {
   const { limit, offset } = pageOf(req)
-  sendPage(res, await findDeliveries(req.user, { q: req.query.q, today: req.user.role === 'staff', limit, offset }), toDelivery)
+  sendPage(res, await findDeliveries(req.user, { q: req.query.q, limit, offset }), toDelivery)
 }))
 
 router.get('/:id', wrap(async (req, res) => respond(req, res, (await load(req)).id)))

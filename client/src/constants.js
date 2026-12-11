@@ -109,7 +109,7 @@ export const WORKSPACE = {
       { to: '/staff/repairs', label: 'Repairs', icon: 'wrench' },
       { to: '/staff/orders', label: 'Orders', icon: 'receipt' },
       { to: '/staff/tradeins', label: 'Trade-ins', icon: 'swap' },
-      { section: 'Inventory', to: '/staff/stock', label: 'Stock & deliveries', icon: 'box' },
+      { section: 'Inventory', to: '/staff/stock', label: 'Add stock', icon: 'box' },
       { section: 'Vapes (18+)', to: '/staff/vapes', label: 'Vape dashboard', icon: 'drop', end: true },
       { to: '/staff/vapes/orders', label: 'Vape orders', icon: 'receipt' },
       { to: '/staff/loyalty', label: 'Counter loyalty', icon: 'gift' },

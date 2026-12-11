@@ -9,9 +9,9 @@ import useLines from './useLines'
 
 const KIND_LABEL = { electronics: 'Electronics', vape: 'Vapes' }
 
-// The guided steps: 1 electronics or vapes, 2 which kind, 3 tap the items, then save. One question per screen, a big Back
+// The guided steps: 1 electronics or vapes, 2 which kind, 3 tap the items, then add them. One question per screen, a big Back
 // button always, and the list is kept while moving between kinds (it is only cleared when switching electronics <-> vapes).
-export default function AddFlow({ mode, onSaved, onDirty }) {
+export default function AddFlow({ onDirty }) {
   const [kind, setKind] = useState(null)
   const [sub, setSub] = useState(null) // null = not chosen yet, '' = everything
   const [subName, setSubName] = useState('')
@@ -19,14 +19,14 @@ export default function AddFlow({ mode, onSaved, onDirty }) {
   const { lines, add, patch, remove, clear } = useLines()
   useEffect(() => { onDirty(lines.length > 0) }, [lines.length, onDirty])
 
-  // Tapped tiles get the same details (last price paid) as a scan.
+  // Tapped tiles get the same details as a scan.
   const pick = async (item) => {
     try {
       add((await api.get('/branch/lookup', { params: { kind, id: item.id } })).data)
     } catch { /* api.js already toasted why */ }
   }
   const scanned = (item) => { if (sub === null) { setSub(''); setSubName('Everything') } add(item) }
-  const saved = (text) => { clear(); setDone(text); onSaved() }
+  const saved = (text) => { clear(); setDone(text) }
 
   const back = () => {
     if (sub !== null) return setSub(null)
@@ -60,11 +60,11 @@ export default function AddFlow({ mode, onSaved, onDirty }) {
       {kind && sub === null && <SubStep kind={kind} onPick={(value, label) => { setSub(value); setSubName(label) }} />}
       {kind && sub !== null && (
         <>
-          <h2 className="h5 mb-2">{mode === 'delivery' ? 'Tap each item that arrived' : 'Tap each item you are adding'}</h2>
+          <h2 className="h5 mb-2">Tap each item you are adding</h2>
           <ItemTiles kind={kind} sub={sub} counts={Object.fromEntries(lines.map((l) => [l.id, l.qty]))} onPick={pick} />
         </>
       )}
-      <ListBar mode={mode} kind={kind} lines={lines} patch={patch} remove={remove} onSaved={saved} />
+      <ListBar kind={kind} lines={lines} patch={patch} remove={remove} onSaved={saved} />
       {!kind && <p className="text-secondary mt-4">Tip: you can also scan a barcode with the scanner or your phone camera, at any time.</p>}
     </>
   )

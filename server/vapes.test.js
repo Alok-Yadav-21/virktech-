@@ -72,18 +72,20 @@ test('the schema refuses a nicotine strength above the UK limit and unknown kind
   expect((await as.admin.post('/api/vapes/products').send({ ...base, kind: 'Disposable', nicotineMg: 0 })).status).toBe(400)
 })
 
-test('vape deliveries add stock and are scoped to the branch', async () => {
+test('vape deliveries add stock, and only admin can record them', async () => {
   const body = { supplier: 'Test Vape Wholesale', items: [{ productId: product.id, qty: 50, unitCost: 8 }] }
   expect((await as.customer.get('/api/vapes/deliveries')).status).toBe(403)
-  const made = await as.staff.post('/api/vapes/deliveries').send(body)
+  expect((await as.staff.post('/api/vapes/deliveries').send({ ...body, branchId: blv })).status, 'staff cannot record').toBe(403)
+  expect((await as.staff.get('/api/vapes/deliveries')).status, 'nor list').toBe(403)
+  const made = await as.admin.post('/api/vapes/deliveries').send({ ...body, branchId: blv })
   expect(made.status).toBe(201)
   expect(made.body.reference).toMatch(/^VP-DEL-/)
   expect(made.body.totalCost).toBe(400)
   expect(await stockAt(blv)).toBe(50)
-  expect((await as.staff.post('/api/vapes/deliveries').send({ ...body, branchId: sid })).status).toBe(403)
   const other = await as.admin.post('/api/vapes/deliveries').send({ ...body, branchId: sid })
   expect(other.status).toBe(201)
-  expect((await as.staff.get(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(404)
+  expect((await as.staff.get(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(403)
+  expect((await as.staff.delete(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(403)
   expect((await as.admin.delete(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(204)
   expect(await stockAt(sid)).toBe(0)
 })

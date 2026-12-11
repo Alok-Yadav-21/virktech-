@@ -69,7 +69,8 @@ const tradeInRoutes = [
   <Route key="td" path="tradeins/:ref" element={<TradeInDetail />} />,
 ]
 
-// The vape range has its own pages in every workspace: separate stock, deliveries, orders and profit.
+// The vape range has its own pages in every workspace: separate stock, deliveries, orders and profit. Staff do not get the vape
+// stock and deliveries pages ('vs', 'vdel'): they add stock from the Add stock page and the server refuses the rest.
 const vapeStaffRoutes = [
   <Route key="vd" path="vapes" element={<VapeDashboard />} />,
   <Route key="vo" path="vapes/orders" element={<VapeOrders />} />,
@@ -115,7 +116,7 @@ export default function App() {
       {/* The till is full screen (no sidebar) and has its own PIN sign-in, apart from the dashboards; the server enforces it. */}
       <Route path="/till" element={<Till />} />
       {workspace('/app', ROLES.CUSTOMER, [<Route key="book" path="book" element={<BookRepair />} />, <Route key="sell" path="sell" element={<SellDevice />} />, <Route key="loy" path="loyalty" element={<Loyalty />} />, <Route key="me" path="me" element={<Me />} />, <Route key="vol" path="vape-orders" element={<VapeOrders />} />, <Route key="vod" path="vape-orders/:ref" element={<VapeOrderDetail />} />, ...repairRoutes, ...orderRoutes, ...tradeInRoutes])}
-      {workspace('/staff', ROLES.STAFF, [...repairRoutes, ...orderRoutes, ...tradeInRoutes, ...vapeStaffRoutes, <Route key="stock" path="stock" element={<Inventory />} />, <Route key="loy" path="loyalty" element={<CounterLoyalty />} />])}
+      {workspace('/staff', ROLES.STAFF, [...repairRoutes, ...orderRoutes, ...tradeInRoutes, ...vapeStaffRoutes.filter((r) => !['vs', 'vdel'].includes(r.key)), <Route key="stock" path="stock" element={<Inventory />} />, <Route key="loy" path="loyalty" element={<CounterLoyalty />} />])}
       {workspace('/admin', ROLES.ADMIN, [
         ...repairRoutes,
         ...orderRoutes,

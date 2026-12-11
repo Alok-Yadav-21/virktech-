@@ -61,14 +61,16 @@ test('admin opens stock on the branch with the most low lines; staff and custome
   }
 })
 
-test('stock is counted per branch: staff manage their own branch, admin any', async () => {
+test('stock is counted per branch: only admin sets a count; staff can read their own branch', async () => {
   expect((await as.staff.get('/api/stock')).body.length).toBeGreaterThan(20)
-  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: 7 })).body).toMatchObject({ branchId: blv, stock: 7 })
-  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: 7, branchId: sid })).status, 'staff naming another branch').toBe(403)
+  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: 7 })).status, 'staff cannot set a count').toBe(403)
+  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: 7, branchId: sid })).status, 'nor name another branch').toBe(403)
+  expect((await as.staff.patch('/api/vapes/stock/1').send({ stock: 7 })).status, 'nor a vape count').toBe(403)
   expect((await as.staff.get(`/api/stock?branchId=${sid}`)).status).toBe(403)
-  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: -1 })).status).toBe(400)
-  expect((await as.staff.patch(`/api/stock/${cable}`).send({ stock: 1.5 })).status).toBe(400)
+  expect((await as.admin.patch(`/api/stock/${cable}`).send({ stock: -1, branchId: blv })).status).toBe(400)
+  expect((await as.admin.patch(`/api/stock/${cable}`).send({ stock: 1.5, branchId: blv })).status).toBe(400)
   expect((await as.cust.patch(`/api/stock/${cable}`).send({ stock: 1 })).status).toBe(403)
+  expect((await as.admin.patch(`/api/stock/${cable}`).send({ stock: 7, branchId: blv })).body).toMatchObject({ branchId: blv, stock: 7 })
   expect((await as.admin.patch(`/api/stock/${cable}`).send({ stock: 4, branchId: sid })).status).toBe(200)
   expect((await as.admin.get('/api/stock')).status, 'admin must name a branch').toBe(400)
   expect(await stockAt(blv, cable)).toBe(7)
@@ -104,11 +106,11 @@ test('overselling at a branch is refused with the branch named, and nothing is t
 })
 
 test('five simultaneous orders for the last unit: exactly one wins', async () => {
-  await as.staff.patch(`/api/stock/${cable}`).send({ stock: 1 })
+  await as.admin.patch(`/api/stock/${cable}`).send({ stock: 1, branchId: blv })
   const results = await Promise.all([1, 2, 3, 4, 5].map(() => order([{ productId: cable, qty: 1 }])))
   expect(results.filter((r) => r.status === 201)).toHaveLength(1)
   expect(await stockAt(blv, cable)).toBe(0)
-  await as.staff.patch(`/api/stock/${cable}`).send({ stock: 20 })
+  await as.admin.patch(`/api/stock/${cable}`).send({ stock: 20, branchId: blv })
 })
 
 // ---------------------------------------------------------------- order lifecycle

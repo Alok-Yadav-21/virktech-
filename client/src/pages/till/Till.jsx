@@ -82,7 +82,7 @@ function Counter({ me, reloadMe, onLogOut, onClose }) {
     if (basket.length && !window.confirm('The basket will be cleared. Go to the dashboard?')) return
     try {
       await api.post('/till/open-dashboard')
-      window.location.assign('/staff/stock?tab=delivery') // opens on Stock & deliveries
+      window.location.assign('/staff/stock') // the Add stock page
     } catch { /* api.js already toasted why */ }
   }
   const changed = () => { reloadMe(); crew.reload() }

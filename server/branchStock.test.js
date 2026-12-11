@@ -98,7 +98,8 @@ test('tiles can be filtered by sub-category', async () => {
 
 test('a scanned code finds the product in either range, with this branch stock', async () => {
   const e = (await as.staff.get(`/api/branch/lookup?code=${CODES.tee}`)).body
-  expect(e).toMatchObject({ kind: 'electronics', id: tee, stock: 10, lastCost: null })
+  expect(e).toMatchObject({ kind: 'electronics', id: tee, stock: 10 })
+  expect(e, 'staff never see a cost').not.toHaveProperty('lastCost')
   const v = (await as.staff.get(`/api/branch/lookup?code=${CODES.vape}`)).body
   expect(v).toMatchObject({ kind: 'vape', id: vape, stock: 10 })
   expect((await as.sidcup.get(`/api/branch/lookup?code=${CODES.tee}`)).body.stock, 'their own branch').toBe(10)
@@ -133,34 +134,22 @@ test('adding stock by scanning changes this branch only', async () => {
   expect(await stockOf('branch_stock', blv, tee), 'refusals change nothing').toBe(15)
 })
 
-test('a delivery from the till books stock, remembers the cost, and lists today only', async () => {
-  const send = (body, who = 'staff') => as[who].post('/api/branch/deliveries').send({ kind: 'electronics', supplier: SUPPLIER, ...body })
-  const ok = await send({ items: [{ productId: tee, qty: 3, unitCost: 4.5 }] })
-  expect(ok.status).toBe(201)
-  expect(ok.body).toMatchObject({ supplier: SUPPLIER, units: 3, branch: { id: blv } })
-  expect(await stockOf('branch_stock', blv, tee)).toBe(18)
-  expect((await as.staff.get(`/api/branch/lookup?code=${CODES.tee}`)).body.lastCost, 'pre-fill for next time').toBe(4.5)
-  expect((await as.sidcup.get(`/api/branch/lookup?code=${CODES.tee}`)).body.lastCost, 'another branch has no cost yet').toBeNull()
-
-  expect((await send({ items: [{ productId: tee, qty: 1 }] })).status, 'cost is required').toBe(400)
-  expect((await send({ supplier: '', items: [{ productId: tee, qty: 1, unitCost: 1 }] })).status, 'supplier is required').toBe(400)
-  expect((await as.staff.post('/api/branch/deliveries').send({ kind: 'vape', supplier: SUPPLIER, items: [{ productId: vape, qty: 4, unitCost: 2 }] })).status).toBe(201)
-  expect(await stockOf('vape_stock', blv, vape)).toBe(16)
-
-  const today = (await as.staff.get('/api/branch/deliveries?kind=electronics')).body
-  expect(today.map((d) => d.supplier)).toContain(SUPPLIER)
-  expect(today[0].items[0]).toMatchObject({ productId: tee, qty: 3 })
-  expect((await as.staff.get('/api/branch/deliveries?kind=vape')).body.every((d) => d.items.every((i) => i.productId)), 'vape list').toBe(true)
-  expect((await as.sidcup.get('/api/branch/deliveries?kind=electronics')).body.some((d) => d.supplier === SUPPLIER), 'other branch').toBe(false)
-  expect((await as.staff.get('/api/branch/deliveries?kind=nope')).status).toBe(400)
-
-  await query("UPDATE deliveries SET created_at = created_at - interval '2 days' WHERE supplier = $1", [SUPPLIER])
-  expect((await as.staff.get('/api/branch/deliveries?kind=electronics')).body.some((d) => d.supplier === SUPPLIER), 'yesterday is not shown').toBe(false)
-  const old = (await as.admin.get(`/api/deliveries?q=${SUPPLIER}`)).body
-  expect(old.length, 'admin still sees all of it').toBeGreaterThan(0)
-  expect((await as.staff.get(`/api/deliveries?q=${SUPPLIER}`)).body, 'staff dashboard list is today only').toEqual([])
-  expect((await as.staff.get(`/api/deliveries/${old[0].id}`)).status, 'staff cannot open an old one').toBe(404)
-  expect((await as.staff.delete(`/api/deliveries/${old[0].id}`)).status, 'or undo it').toBe(404)
+test('staff can only add stock: no deliveries, no set counts, no costs', async () => {
+  const before = [await stockOf('branch_stock', blv, tee), await stockOf('vape_stock', blv, vape)]
+  const delivery = { kind: 'electronics', supplier: SUPPLIER, items: [{ productId: tee, qty: 3, unitCost: 4.5 }] }
+  // The routes are gone from the staff side, and the shared ones are admin's.
+  expect((await as.staff.post('/api/branch/deliveries').send(delivery)).status, 'staff delivery route').toBe(404)
+  expect((await as.staff.get('/api/branch/deliveries?kind=electronics')).status).toBe(404)
+  expect((await as.staff.post('/api/deliveries').send({ ...delivery, branchId: blv })).status, 'dashboard deliveries').toBe(403)
+  expect((await as.staff.post('/api/vapes/deliveries').send({ supplier: SUPPLIER, branchId: blv, items: [{ productId: vape, qty: 4, unitCost: 2 }] })).status).toBe(403)
+  expect((await as.staff.patch(`/api/stock/${tee}`).send({ stock: 99 })).status, 'set a count').toBe(403)
+  expect((await as.staff.patch(`/api/vapes/stock/${vape}`).send({ stock: 99 })).status, 'set a vape count').toBe(403)
+  expect(await stockOf('branch_stock', blv, tee), 'nothing changed').toBe(before[0])
+  expect(await stockOf('vape_stock', blv, vape)).toBe(before[1])
+  // What staff CAN do still works, and is the only way they change a number.
+  expect((await as.staff.post('/api/branch/stock/add').send({ kind: 'electronics', items: [{ productId: tee, qty: 1 }] })).status).toBe(201)
+  expect(await stockOf('branch_stock', blv, tee)).toBe(before[0] + 1)
+  await query('UPDATE branch_stock SET stock = $3 WHERE branch_id = $1 AND product_id = $2', [blv, tee, before[0]]) // put it back for the tests below
 })
 
 test('a tapped product gives the same answer as a scan', async () => {

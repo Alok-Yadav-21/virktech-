@@ -19,14 +19,11 @@ const SELECT = `
   LEFT JOIN (SELECT delivery_id, sum(qty) AS units, sum(qty * unit_cost) AS cost, count(*) AS lines
              FROM vape_delivery_items GROUP BY delivery_id) t ON t.delivery_id = d.id`
 
-const TODAY = "(d.created_at AT TIME ZONE 'Europe/London')::date = (now() AT TIME ZONE 'Europe/London')::date"
-
-export async function findVapeDeliveries(user, { id, q, today, limit = 100, offset = 0 } = {}) {
+export async function findVapeDeliveries(user, { id, q, limit = 100, offset = 0 } = {}) {
   const scope = scopeClause(user, { branch: 'd.branch_id' })
   const where = [scope.sql]
   const params = [...scope.params]
   if (id) { params.push(id); where.push(`d.id = $${params.length}`) }
-  if (today) where.push(TODAY)
   if (q) {
     params.push(likeOf(q))
     where.push(`(d.reference ILIKE $${params.length} OR d.supplier ILIKE $${params.length})`)

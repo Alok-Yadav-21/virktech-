@@ -4,26 +4,27 @@ import { likeOf, pageOf } from '../utils/paging.js'
 import { VAPE_KINDS } from '../utils/vapeRules.js'
 import { fail, str, wrap } from '../utils/validate.js'
 import { stockDeltas, DELIVERY_LIMITS as L } from '../utils/rules.js'
-import { toDelivery, itemsOf, findDeliveries, checkProducts, applyDeltas, receiveDelivery } from '../utils/deliveries.js'
-import { findVapeDeliveries, vapeItemsOf, checkVapeProducts, applyVapeDeltas, receiveVapeDelivery } from '../utils/vapeDeliveries.js'
+import { checkProducts, applyDeltas } from '../utils/deliveries.js'
+import { checkVapeProducts, applyVapeDeltas } from '../utils/vapeDeliveries.js'
 
-// Mounted at /api/branch (staff dashboard sign-in). Stock and deliveries for the signed-in person's own branch only:
-// the branch always comes from req.user, never from the request. Deliveries are listed for today only; the full history
-// stays with admin. Admin uses the normal /stock and /deliveries pages, which can pick any branch.
+// Mounted at /api/branch (staff dashboard sign-in). What staff may do with stock: look products up, scan or tap them, link a code
+// to a product that has none, and ADD counted pieces to their own branch. That is all. They cannot set a count, record or undo a
+// delivery, or see what anything cost; admin does those on the /stock and /deliveries pages, for any branch.
+// The branch always comes from req.user, never from the request.
 const router = Router()
 
 // Everything that differs between the two ranges. Table names come from here only, never from the request.
 const RANGE = {
   electronics: {
     table: 'products', from: 'products p', name: 'p.name', detail: "concat_ws(' · ', p.brand, p.condition)",
-    sub: 'p.category_id', stock: 'branch_stock', items: 'delivery_items', head: 'deliveries',
-    find: findDeliveries, itemsOf, receive: receiveDelivery, apply: applyDeltas, check: checkProducts,
+    sub: 'p.category_id', stock: 'branch_stock',
+    apply: applyDeltas, check: checkProducts,
   },
   vape: {
     table: 'vape_products', from: 'vape_products p JOIN vape_brands b ON b.id = p.brand_id', name: "b.name || ' ' || p.name",
     detail: "concat_ws(' · ', p.flavour, p.nicotine_mg::text || 'mg')",
-    sub: 'p.kind', stock: 'vape_stock', items: 'vape_delivery_items', head: 'vape_deliveries',
-    find: findVapeDeliveries, itemsOf: vapeItemsOf, receive: receiveVapeDelivery, apply: applyVapeDeltas, check: checkVapeProducts,
+    sub: 'p.kind', stock: 'vape_stock',
+    apply: applyVapeDeltas, check: checkVapeProducts,
   },
 }
 function rangeOf(kind) {
@@ -32,14 +33,12 @@ function rangeOf(kind) {
 }
 const codeOf = (v) => str(v, { max: 64, label: 'The code', required: true })
 
-// One product by its scanned code (column p.barcode) or by id (column p.id), with this branch's stock and what this branch
-// last paid for it. lastCost comes from this branch's own deliveries only, never from the admin-only bought-for price.
+// One product by its scanned code (column p.barcode) or by id (column p.id), with this branch's stock. No cost of any kind:
+// staff do not see what the shop paid.
 async function findOne(kind, column, value, branchId) {
   const r = RANGE[kind]
   const { rows: [p] } = await query(
-    `SELECT p.id, ${r.name} AS name, ${r.detail} AS detail, p.price, COALESCE(s.stock, 0)::int AS stock,
-       (SELECT i.unit_cost FROM ${r.items} i JOIN ${r.head} d ON d.id = i.delivery_id
-         WHERE d.branch_id = $2 AND i.product_id = p.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS "lastCost"
+    `SELECT p.id, ${r.name} AS name, ${r.detail} AS detail, p.price, COALESCE(s.stock, 0)::int AS stock
      FROM ${r.from} LEFT JOIN ${r.stock} s ON s.product_id = p.id AND s.branch_id = $2
      WHERE ${column} = $1 AND p.active`, [value, branchId])
   return p ? { kind, ...p } : null
@@ -109,21 +108,6 @@ router.post('/stock/add', wrap(async (req, res) => {
   await r.check(items)
   await tx((db) => r.apply(db, req.user.branch_id, stockDeltas([], items)))
   res.status(201).json({ ok: true, units: items.reduce((n, i) => n + i.qty, 0) })
-}))
-
-// ?kind=  Today's deliveries at this branch, newest first, each with its lines.
-router.get('/deliveries', wrap(async (req, res) => {
-  const r = rangeOf(req.query.kind)
-  const rows = await r.find(req.user, { today: true })
-  res.json(await Promise.all(rows.map(async (d) => ({ ...toDelivery(d), items: await r.itemsOf(d.id) }))))
-}))
-
-// { kind, supplier, note, items: [{ productId, qty, unitCost }] }  Same checks and stock booking as the dashboard route.
-router.post('/deliveries', wrap(async (req, res) => {
-  const r = rangeOf(req.body.kind)
-  const id = await r.receive(req.user, req.user.branch_id, req.body)
-  const [row] = await r.find(req.user, { id })
-  res.status(201).json({ ...toDelivery(row), items: await r.itemsOf(id) })
 }))
 
 export default router
