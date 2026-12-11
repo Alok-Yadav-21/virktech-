@@ -35,7 +35,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </AuthProvider>
     <Toaster
       position="bottom-center" containerClassName="vt-toaster"
-      toastOptions={{ duration: 3000, style: { borderRadius: '999px', background: '#091a11', color: '#fff', padding: '0.7rem 1.1rem', fontWeight: 600, maxWidth: '92vw' } }}
+      toastOptions={{ duration: 3000, style: { borderRadius: '999px', background: '#1c130c', color: '#fff', padding: '0.7rem 1.1rem', fontWeight: 600, maxWidth: '92vw' } }}
     />
   </BrowserRouter>,
 )

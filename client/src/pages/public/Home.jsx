@@ -57,7 +57,7 @@ export default function Home() {
                 Phone and laptop repairs, refurbished devices and trade-ins{count ? ` at ${count} branches` : ' at branches'} across south-east London and Kent.
               </p>
               <div className="row g-2 g-md-3 vt-rise vt-rise-3" style={{ maxWidth: '26rem' }}>
-                <div className="col-6"><Link to="/app/book" className="btn btn-lime btn-lg w-100 px-2">Book a repair</Link></div>
+                <div className="col-6"><Link to="/app/book" className="btn btn-accent btn-lg w-100 px-2">Book a repair</Link></div>
                 <div className="col-6"><Link to="/shop" className="btn btn-light btn-lg w-100 px-2">Shop devices</Link></div>
               </div>
             </div>
@@ -65,7 +65,7 @@ export default function Home() {
               <div className="vt-hero-img">
                 <img src="/img/hero-laptop.jpg" alt="A technician's hands replacing a component inside an open laptop" width="1200" height="900" fetchpriority="high" />
                 <div className="vt-hero-note">
-                  <Icon name="shield" size={22} className="flex-none" style={{ color: 'var(--vt-green-600)' }} />
+                  <Icon name="shield" size={22} className="flex-none" style={{ color: 'var(--vt-brand-600)' }} />
                   You approve the price before any repair starts.
                 </div>
               </div>
@@ -154,7 +154,7 @@ export default function Home() {
               <div className="col-md-6 p-4 p-md-5 d-flex flex-column justify-content-center">
                 <h2 id="sell-title" className="h2 text-white mb-2">Got an old phone in a drawer?</h2>
                 <p className="mb-4" style={{ maxWidth: '38ch' }}>Tell us what you have and we will send you an offer. You choose whether to accept it.</p>
-                <div><Link to="/app/sell" className="btn btn-lime btn-lg">Get an offer<Icon name="arrow" size={18} /></Link></div>
+                <div><Link to="/app/sell" className="btn btn-accent btn-lg">Get an offer<Icon name="arrow" size={18} /></Link></div>
               </div>
               <div className="col-md-6">
                 <div className="vt-band-img"><img src="/img/iphone-trio.jpg" alt="Three phones in red, white and blue" width="1200" height="675" loading="lazy" decoding="async" /></div>
@@ -166,7 +166,7 @@ export default function Home() {
         <section className="py-4" aria-labelledby="find-title">
           <div className="vt-card vt-card--tint p-4">
             <div className="d-flex align-items-center gap-3 mb-3">
-              <span className="d-grid flex-none rounded-circle" style={{ placeItems: 'center', width: 48, height: 48, background: 'var(--vt-green-600)', color: '#fff' }}><Icon name="pin" /></span>
+              <span className="d-grid flex-none rounded-circle" style={{ placeItems: 'center', width: 48, height: 48, background: 'var(--vt-brand-600)', color: '#fff' }}><Icon name="pin" /></span>
               <div>
                 <h2 id="find-title" className="h5 mb-0">Find your nearest branch</h2>
                 <p className="text-secondary mb-0 small">{count ? `${count} branches across south-east London and Kent.` : 'Across south-east London and Kent.'}</p>

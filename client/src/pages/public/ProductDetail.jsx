@@ -68,7 +68,7 @@ export default function ProductDetail() {
           <p className="text-secondary mb-1">{p.brand} · <span className="vt-pill vt-pill--brand">{p.condition}</span></p>
           <h1 className="h2 mb-2">{p.name}</h1>
           <div className="mb-1"><Price price={p.price} was={p.wasPrice} size="1.9rem" /></div>
-          {saving > 0 && <p className="fw-semibold mb-3" style={{ color: 'var(--vt-green-700)' }}>You save {gbp(saving)}</p>}
+          {saving > 0 && <p className="fw-semibold mb-3" style={{ color: 'var(--vt-brand-700)' }}>You save {gbp(saving)}</p>}
 
           <div className="vt-card p-3 mb-3">
             <Availability rows={rows} branch={branch} openPicker={openPicker} />

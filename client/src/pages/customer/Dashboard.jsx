@@ -98,7 +98,7 @@ export default function CustomerDashboard() {
 
       <Link to="/app/loyalty" className="vt-card vt-card--tint d-block p-3 mb-3">
         <div className="d-flex align-items-center gap-3">
-          <span className="vt-row-icon" style={{ background: 'var(--vt-green-600)', color: '#fff' }}><Icon name="gift" size={22} /></span>
+          <span className="vt-row-icon" style={{ background: 'var(--vt-brand-600)', color: '#fff' }}><Icon name="gift" size={22} /></span>
           <span className="me-auto">
             <strong className="d-block">{points} loyalty points</strong>
             <span className="small text-secondary">

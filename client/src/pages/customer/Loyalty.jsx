@@ -24,7 +24,7 @@ export default function Loyalty() {
         <p className="mb-0">Your points</p>
         <p className="vt-price text-white mb-1" style={{ fontSize: '3rem', lineHeight: 1 }}>{pts}</p>
         <p className="mb-3">{steps > 0 ? `Worth ${gbp(steps * LOYALTY.STEP_VALUE)} off your next order or repair.` : 'Keep going: your first reward is close.'}</p>
-        <div className="progress" style={{ '--bs-progress-bg': 'rgb(255 255 255 / 0.25)', '--bs-progress-bar-bg': 'var(--vt-lime)' }} role="progressbar" aria-label="Progress to your next reward" aria-valuenow={(pts % LOYALTY.STEP_POINTS) * 10} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: `${(pts % LOYALTY.STEP_POINTS) * 10}%` }} /></div>
+        <div className="progress" style={{ '--bs-progress-bg': 'rgb(255 255 255 / 0.25)', '--bs-progress-bar-bg': 'var(--vt-accent)' }} role="progressbar" aria-label="Progress to your next reward" aria-valuenow={(pts % LOYALTY.STEP_POINTS) * 10} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: `${(pts % LOYALTY.STEP_POINTS) * 10}%` }} /></div>
         <p className="small mt-2 mb-0">{toNext} more {toNext === 1 ? 'point' : 'points'} for another {gbp(LOYALTY.STEP_VALUE)}.</p>
       </section>
 
@@ -44,12 +44,12 @@ export default function Loyalty() {
           <ul className="list-unstyled vt-card mb-0" style={{ overflow: 'hidden' }}>
             {data.entries.map((e) => (
               <li key={e.id} className="d-flex align-items-center gap-3 p-3 border-bottom">
-                <span className="vt-row-icon" style={e.delta < 0 ? { background: 'var(--vt-green-50)', color: 'var(--vt-muted)' } : undefined}><Icon name={e.delta > 0 ? 'plus' : 'minus'} size={20} /></span>
+                <span className="vt-row-icon" style={e.delta < 0 ? { background: 'var(--vt-brand-50)', color: 'var(--vt-muted)' } : undefined}><Icon name={e.delta > 0 ? 'plus' : 'minus'} size={20} /></span>
                 <span className="me-auto min-w-0">
                   <strong className="d-block">{KIND[e.kind]}{e.sourceRef && e.sourceRef !== 'ADMIN' && e.sourceRef !== 'COUNTER' ? ` · ${e.sourceRef}` : ''}</strong>
                   <span className="small text-secondary d-block">{e.note ? `${e.note} · ` : ''}{when(e.createdAt)}</span>
                 </span>
-                <span className="vt-price" style={{ color: e.delta > 0 ? 'var(--vt-green-700)' : 'var(--vt-ink)' }}>{e.delta > 0 ? '+' : ''}{e.delta}</span>
+                <span className="vt-price" style={{ color: e.delta > 0 ? 'var(--vt-brand-700)' : 'var(--vt-ink)' }}>{e.delta > 0 ? '+' : ''}{e.delta}</span>
               </li>
             ))}
           </ul>

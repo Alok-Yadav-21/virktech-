@@ -66,7 +66,7 @@ export default function VapeShop() {
         </div>
         <div className="d-flex gap-2 pb-2">
           <button type="button" className="vt-chip" onClick={() => setOpen(true)}>
-            <Icon name="sliders" size={18} />Filters{activeCount > 0 && <span className="vt-count vt-count--inline" style={{ background: 'var(--vt-green-600)' }}>{activeCount}</span>}
+            <Icon name="sliders" size={18} />Filters{activeCount > 0 && <span className="vt-count vt-count--inline" style={{ background: 'var(--vt-brand-600)' }}>{activeCount}</span>}
           </button>
           <input type="search" className="form-control" style={{ minHeight: 44, borderRadius: 999, minWidth: 0 }} placeholder="Search flavour or brand" aria-label="Search vapes" value={q} onChange={(e) => set('q', e.target.value)} />
           <select className="form-select w-auto d-none d-sm-block" style={{ minHeight: 44, borderRadius: 999 }} aria-label="Sort by" value={sort} onChange={(e) => set('sort', e.target.value === 'featured' ? '' : e.target.value)}>

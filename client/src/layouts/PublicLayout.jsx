@@ -53,7 +53,7 @@ export default function PublicLayout() {
 
       <main id="main" className={`flex-grow-1 vt-page ${bleed ? '' : 'container pt-3 pt-md-4'}`}><Outlet /></main>
 
-      <footer className="text-white" style={{ background: 'var(--vt-green-900)' }}>
+      <footer className="text-white" style={{ background: 'var(--vt-brand-900)' }}>
         <div className="container py-5 vt-footer-pad">
           <div className="row g-4">
             <div className="col-md-5">

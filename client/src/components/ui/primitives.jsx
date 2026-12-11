@@ -11,7 +11,7 @@ export function Skeleton({ w = '100%', h = '1rem', circle = false, className = '
 export function EmptyState({ icon = 'info', title, children, action }) {
   return (
     <div className="text-center py-5 px-3">
-      <div className="d-inline-grid rounded-circle mb-3" style={{ placeItems: 'center', width: 72, height: 72, background: 'var(--vt-green-50)', color: 'var(--vt-green-700)' }}>
+      <div className="d-inline-grid rounded-circle mb-3" style={{ placeItems: 'center', width: 72, height: 72, background: 'var(--vt-brand-50)', color: 'var(--vt-brand-700)' }}>
         <Icon name={icon} size={32} />
       </div>
       <h2 className="h5 mb-1">{title}</h2>

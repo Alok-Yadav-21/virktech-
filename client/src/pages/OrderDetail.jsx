@@ -74,7 +74,7 @@ export default function OrderDetail() {
             <ul className="list-unstyled d-grid gap-2 mb-3">
               {o.items.map((i) => <li key={i.productId} className="d-flex justify-content-between gap-3"><span>{i.qty} × {i.name}</span><span className="vt-price">{gbp(Math.round(i.price * 100) * i.qty / 100)}</span></li>)}
             </ul>
-            {o.loyaltyDiscount > 0 && <p className="d-flex justify-content-between mb-1" style={{ color: 'var(--vt-green-700)' }}><span>Loyalty discount</span><span>-{gbp(o.loyaltyDiscount)}</span></p>}
+            {o.loyaltyDiscount > 0 && <p className="d-flex justify-content-between mb-1" style={{ color: 'var(--vt-brand-700)' }}><span>Loyalty discount</span><span>-{gbp(o.loyaltyDiscount)}</span></p>}
             <p className="d-flex justify-content-between align-items-baseline border-top pt-3 mb-0"><strong>Total</strong><span className="vt-price" style={{ fontSize: '1.4rem' }}>{gbp(o.total)}</span></p>
           </section>
 

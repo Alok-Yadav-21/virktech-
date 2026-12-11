@@ -150,7 +150,7 @@ export default function Checkout() {
                 </li>
               ))}
             </ul>
-            {discount > 0 && <p className="d-flex justify-content-between mb-1" style={{ color: 'var(--vt-green-700)' }}><span>Loyalty discount</span><span>-{gbp(discount)}</span></p>}
+            {discount > 0 && <p className="d-flex justify-content-between mb-1" style={{ color: 'var(--vt-brand-700)' }}><span>Loyalty discount</span><span>-{gbp(discount)}</span></p>}
             <p className="d-flex justify-content-between align-items-baseline mb-0"><strong>Total to pay</strong><span className="vt-price" style={{ fontSize: '1.5rem' }}>{gbp(total - discount)}</span></p>
             <button className="btn btn-primary btn-lg w-100 mt-3 d-none d-md-inline-flex" disabled={busy || short.length > 0}>{busy ? 'Placing order…' : 'Place order'}</button>
           </div>

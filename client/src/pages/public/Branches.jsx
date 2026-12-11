@@ -47,7 +47,7 @@ export default function Branches() {
         <div className="col-lg-5 order-2 order-lg-1">
           <ul className="list-unstyled d-grid gap-2 mb-0 vt-scroll-lg">
             {list.map((b, i) => (
-              <li key={b.id} className="vt-card p-3" style={selected === b.id ? { borderColor: 'var(--vt-green-600)', boxShadow: '0 0 0 1px var(--vt-green-600) inset' } : undefined}>
+              <li key={b.id} className="vt-card p-3" style={selected === b.id ? { borderColor: 'var(--vt-brand-600)', boxShadow: '0 0 0 1px var(--vt-brand-600) inset' } : undefined}>
                 <div className="d-flex align-items-start justify-content-between gap-2">
                   <div>
                     <h2 className="h6 mb-0">{b.area} {found && i === 0 && <span className="vt-pill vt-pill--success ms-1">Nearest</span>}</h2>

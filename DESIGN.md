@@ -1,19 +1,19 @@
 ---
 name: Virktech
-description: A friendly local repair and device shop, phone first, drenched in one confident green.
+description: A friendly local repair and device shop, phone first, drenched in one confident orange (the logo's orange).
 colors:
-  green-brand: "#007847"
-  green-deep: "#005e35"
-  green-night: "#00331c"
-  green-bright: "#039256"
-  green-tint: "#d9f7e4"
-  green-mist: "#edf6f1"
-  lime-action: "#b7f652"
-  lime-soft: "#d1ff77"
-  ink: "#091a11"
-  ink-muted: "#4f5c54"
-  surface: "#f8fbf9"
-  line: "#d9e0dc"
+  orange-brand: "#c8500a"     # primary: buttons, hero, links' hover (white text on it is 4.56:1)
+  orange-deep: "#9a3a00"
+  orange-night: "#4a1d00"     # footer, active chips, bands
+  orange-bright: "#f96704"    # the logo's own orange: decoration only, never behind small text
+  orange-tint: "#ffe2cc"
+  orange-mist: "#fff3e8"
+  yellow-action: "#ffd24a"    # the action button on drenched orange, ink text on it
+  yellow-soft: "#ffe07f"
+  ink: "#1c130c"
+  ink-muted: "#5f5249"
+  surface: "#fffaf6"
+  line: "#efe3d9"
   deal-coral: "#d7352d"
   danger: "#c2181d"
   info: "#006aa5"
@@ -61,15 +61,15 @@ spacing:
   xl: "40px"
 components:
   button-primary:
-    backgroundColor: "{colors.green-brand}"
+    backgroundColor: "{colors.orange-brand}"
     textColor: "#ffffff"
     rounded: "{rounded.pill}"
     padding: "10px 22px"
     height: "48px"
   button-primary-hover:
-    backgroundColor: "{colors.green-deep}"
-  button-lime:
-    backgroundColor: "{colors.lime-action}"
+    backgroundColor: "{colors.orange-deep}"
+  button-accent:
+    backgroundColor: "{colors.yellow-action}"
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     height: "48px"
@@ -79,7 +79,7 @@ components:
     rounded: "{rounded.pill}"
     height: "44px"
   chip-selected:
-    backgroundColor: "{colors.green-night}"
+    backgroundColor: "{colors.orange-night}"
     textColor: "#ffffff"
   card:
     backgroundColor: "#ffffff"
@@ -97,12 +97,12 @@ components:
 
 **Creative North Star: "The Neighbourhood Workbench"**
 
-A good local repair bench is tidy, well lit and honest: you can see the tools, the price and the work in progress. The interface should feel the same. One confident green fills the storefront the way a shop-front sign does, everything else is clean white and soft green-grey, and every screen shows the price, the branch and the next step without making anyone hunt for them.
+A good local repair bench is tidy, well lit and honest: you can see the tools, the price and the work in progress. The interface should feel the same. One confident orange fills the storefront the way a shop-front sign does, everything else is clean white and soft warm grey, and every screen shows the price, the branch and the next step without making anyone hunt for them.
 
-The system has two moods that share one set of parts. Where customers decide (home, shop, product, checkout) it is expressive: drenched green sections, big photography, a bold rounded headline. Where people get things done (the customer app, staff, admin) it goes quiet and familiar: white surfaces, thin borders, one green for the main action and the current state. Phone is the primary screen. Desktop is the same layout given more room.
+The system has two moods that share one set of parts. Where customers decide (home, shop, product, checkout) it is expressive: drenched orange sections, big photography, a bold rounded headline. Where people get things done (the customer app, staff, admin) it goes quiet and familiar: white surfaces, thin borders, one orange for the main action and the current state. Phone is the primary screen. Desktop is the same layout given more room.
 
 **Key Characteristics:**
-- One drenched green on the storefront; restrained everywhere else.
+- One drenched orange on the storefront; restrained everywhere else.
 - Thumb first: a bottom tab bar, sticky action bars, 44px or larger targets, 16px or larger input text.
 - Plain words and honest states (empty, loading, error, out of stock).
 - Round, soft shapes: pill buttons, 16px cards, sheets that slide up from the bottom.
@@ -110,30 +110,30 @@ The system has two moods that share one set of parts. Where customers decide (ho
 
 ## Colors
 
-A single saturated green carries the brand; lime marks the action on top of it; everything else is a green-tinted neutral. There is no cream or beige.
+A single saturated orange (the logo's) carries the brand; warm yellow marks the action on top of it; everything else is a warm-tinted neutral. Success states use the deep orange too, so the site has no green.
 
 ### Primary
-- **Brand Green** (#007847): hero and band backgrounds, primary buttons, the current tab, links (as Deep Green), progress fills. White text on it is 5.56:1.
-- **Deep Green** (#005e35): hover and pressed buttons, link text on white (7.6:1), the status "brand" pill text.
-- **Night Green** (#00331c): footer, the sell band, selected chips, the darkest surface.
-- **Bright Green** (#039256): a soft accent circle behind the hero only; never under text.
+- **Brand Orange** (#c8500a): hero and band backgrounds, primary buttons, the current tab, progress fills. It is the deepest orange that still carries white text (4.56:1); the logo's own #f96704 is too light for small white text.
+- **Deep Orange** (#9a3a00): hover and pressed buttons, link text on white (6.8:1), success states, the status "brand" pill text.
+- **Night Orange** (#4a1d00): footer, the sell band, selected chips, the darkest surface.
+- **Bright Orange** (#f96704): the logo's orange, as a soft accent circle behind the hero only; never under text.
 
 ### Secondary
-- **Action Lime** (#b7f652): the action button on a green surface (ink text, 14:1) and the progress fill on Night Green. Lime text on green is 4.3:1, so it is only ever used for large or bold text.
+- **Action Yellow** (#ffd24a): the action button on an orange surface (ink text, 12:1) and the progress fill on Night Orange. Yellow on the orange hero is about 3:1, so it is only used for buttons and large or bold text.
 
 ### Tertiary
 - **Deal Coral** (#d7352d): price-drop tags and low-stock text only. White on it is 4.7:1.
 - **Attention Amber** (#ffedb9 with #614100 text): "needs your action" cards and warning pills. 8:1.
 
 ### Neutral
-- **Ink** (#091a11): text on white (17:1).
-- **Muted Ink** (#4f5c54): secondary text (6.7:1).
-- **Surface** (#f8fbf9): the page background, a true off-white with a trace of green.
-- **Green Mist** (#edf6f1) and **Green Tint** (#d9f7e4): quiet fills for inputs, search, tinted cards, status pills.
-- **Line** (#d9e0dc): 1px borders and dividers.
+- **Ink** (#1c130c): text on white (17:1).
+- **Muted Ink** (#5f5249): secondary text (7:1).
+- **Surface** (#fffaf6): the page background, an off-white with a trace of warmth.
+- **Orange Mist** (#fff3e8) and **Orange Tint** (#ffe2cc): quiet fills for inputs, search, tinted cards, status pills.
+- **Line** (#efe3d9): 1px borders and dividers.
 
 ### Named Rules
-**The One Voice Rule.** On a storefront screen, green is the colour and lime is the only second voice. Coral and amber appear in small doses and always with words, never as decoration.
+**The One Voice Rule.** On a storefront screen, orange is the colour and yellow is the only second voice. Coral and amber appear in small doses and always with words, never as decoration.
 **The Words-First Rule.** Status is always a pill with an icon and words. Colour only helps scanning.
 **The Contrast Floor Rule.** Body text is 4.5:1 or better; large text 3:1. Check any new pairing before using it.
 
@@ -167,38 +167,38 @@ Flat by default: depth comes from white cards on the off-white page with a 1px b
 
 ## Shapes
 
-Soft and round. Buttons and chips are pills. Cards are 16px, hero and bands 24 to 28px, inputs 14px, image tiles 20px. The brand mark is a rounded square with a V and a lime dot. Icons are 24px outline glyphs with a 1.75 stroke and round caps, drawn inline.
+Soft and round. Buttons and chips are pills. Cards are 16px, hero and bands 24 to 28px, inputs 14px, image tiles 20px. The brand mark is the logo's orange phone with a V (client/public/img/virktech-mark.png). Icons are 24px outline glyphs with a 1.75 stroke and round caps, drawn inline.
 
 ## Components
 
 ### Buttons
 - **Shape:** pill (999px), 48px tall, 56px for the large variant; the small variant is 40px, or 44px on touch screens.
-- **Primary:** Brand Green fill, white text; hover Deep Green; pressed Night Green. Pressing scales the button to 0.97.
-- **Lime:** Action Lime fill with ink text, used on green surfaces.
+- **Primary:** Brand Orange fill, white text; hover Deep Orange; pressed Night Orange. Pressing scales the button to 0.97.
+- **Accent:** Action Yellow fill with ink text, used on orange surfaces.
 - **Outline and ghost:** a neutral 1.5px border for secondary actions; red outline for destructive ones.
 
 ### Chips
 - **Style:** white pill, 1.5px border, 44px tall, optional leading icon.
-- **State:** selected is Night Green with white text. Used for categories, filters, device type and quick problem shortcuts.
+- **State:** selected is Night Orange with white text. Used for categories, filters, device type and quick problem shortcuts.
 
 ### Cards and rows
 - **Corner style:** 16px, white, 1px Line border, 16px padding, no shadow.
-- **Variants:** tinted (Green Mist) for calm information, attention (Amber) for "needs you now".
+- **Variants:** tinted (Orange Mist) for calm information, attention (Amber) for "needs you now".
 - **Row card:** icon disc, two lines of text, a status pill, a chevron; the whole row is one tap target.
 
 ### Inputs
 - **Style:** white, 1.5px border, 14px radius, 48px tall, 16px text.
-- **Focus:** the border turns Brand Green with a soft 4px green ring. Labels are always visible above the field.
+- **Focus:** the border turns Brand Orange with a soft 4px orange ring. Labels are always visible above the field.
 
 ### Navigation
-- **Bottom tab bar:** five equal slots, icon over label, the current tab in Deep Green with a short bar on its top edge; the Repair or Book slot is a raised green disc with a lime icon.
+- **Bottom tab bar:** five equal slots, icon over label, the current tab in Deep Orange with a short bar on its top edge; the Repair or Book slot is a raised orange disc with a yellow icon.
 - **Top bar:** logo mark, search pill, branch pin, basket; links and a primary "Book a repair" button from 768px.
 
 ### Product card
-- A 4:3 photo with a condition tag, a two-line name, bold price with strike-through old price and a coral percentage tag, and a green add button that sits on the photo.
+- A 4:3 photo with a condition tag, a two-line name, bold price with strike-through old price and a coral percentage tag, and an orange add button that sits on the photo.
 
 ### Status pill and progress
-- A small pill with an icon (check, alert, cross for good, needs attention, stopped) and always words. Progress is a vertical numbered list where finished steps are green discs with a tick.
+- A small pill with an icon (check, alert, cross for good, needs attention, stopped) and always words. Progress is a vertical numbered list where finished steps are orange discs with a tick.
 
 ## Do's and Don'ts
 

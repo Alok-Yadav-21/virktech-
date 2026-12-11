@@ -20,7 +20,7 @@ export default function Services() {
         {data?.map((s) => (
           <div className="col-md-6" key={s.id}>
             <Link to={`/app/book?problem=${encodeURIComponent(s.title)}`} className="vt-card d-flex align-items-center gap-3 p-3 h-100">
-              <span className="d-grid flex-none rounded-circle" style={{ placeItems: 'center', width: 52, height: 52, background: 'var(--vt-green-100)', color: 'var(--vt-green-700)' }}><Icon name={ICONS[s.icon] || 'wrench'} size={26} /></span>
+              <span className="d-grid flex-none rounded-circle" style={{ placeItems: 'center', width: 52, height: 52, background: 'var(--vt-brand-100)', color: 'var(--vt-brand-700)' }}><Icon name={ICONS[s.icon] || 'wrench'} size={26} /></span>
               <span className="me-auto">
                 <strong className="d-block">{s.title}</strong>
                 <span className="text-secondary small">{s.description}</span>

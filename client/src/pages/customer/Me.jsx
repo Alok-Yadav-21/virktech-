@@ -27,7 +27,7 @@ export default function Me() {
   return (
     <>
       <div className="d-flex align-items-center gap-3 mb-4">
-        <span className="d-grid rounded-circle flex-none fw-bold" style={{ placeItems: 'center', width: 56, height: 56, background: 'var(--vt-green-600)', color: '#fff', fontSize: '1.4rem' }} aria-hidden="true">{user.name.trim()[0]?.toUpperCase()}</span>
+        <span className="d-grid rounded-circle flex-none fw-bold" style={{ placeItems: 'center', width: 56, height: 56, background: 'var(--vt-brand-600)', color: '#fff', fontSize: '1.4rem' }} aria-hidden="true">{user.name.trim()[0]?.toUpperCase()}</span>
         <div className="min-w-0"><h1 className="h4 mb-0 text-truncate">{user.name}</h1><p className="text-secondary mb-0 text-truncate">{user.email}</p></div>
       </div>
       <div className="vt-card mb-3" style={{ overflow: 'hidden' }}>
