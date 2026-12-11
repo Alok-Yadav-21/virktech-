@@ -21,7 +21,8 @@ export const products = {
     active,
   ],
   fields: [
-    { name: 'name', label: 'Name', required: true },
+    { name: 'name', label: 'Name', required: true, suggest: { url: '/vapes/products', fill: ['brandId', 'kind', 'flavour', 'flavourGroup', 'nicotineMg', 'sizeMl', 'price', 'wasPrice', 'costPrice', 'image', 'description'] },
+      hint: 'Start typing: pick a product that already exists to copy its details, then change what differs.' },
     { name: 'brandId', label: 'Brand', type: 'select', optionsFrom: '/vapes/brands', required: true, hint: 'Add brands under Vape brands first.' },
     { name: 'kind', label: 'Type', type: 'choice', choices: VAPE_KINDS },
     { name: 'flavour', label: 'Flavour (e.g. Blue razz lemonade)' },

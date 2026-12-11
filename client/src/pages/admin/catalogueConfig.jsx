@@ -19,7 +19,8 @@ export const products = {
     active,
   ],
   fields: [
-    { name: 'name', label: 'Name', required: true },
+    { name: 'name', label: 'Name', required: true, suggest: { url: '/products', fill: ['brand', 'categoryId', 'price', 'wasPrice', 'costPrice', 'condition', 'image', 'description'] },
+      hint: 'Start typing: pick a product that already exists to copy its details, then change what differs.' },
     { name: 'brand', label: 'Brand' },
     { name: 'categoryId', label: 'Category', type: 'select', optionsFrom: '/categories', optionLabel: 'label', required: true },
     { name: 'price', label: 'Price (£)', type: 'number', required: true },

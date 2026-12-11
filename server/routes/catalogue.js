@@ -43,6 +43,7 @@ export const services = crud({
 // Stock is per branch (see routes/stock.js); products only report the total across active branches.
 export const products = crud({
   table: 'products', required: ['name', 'categoryId', 'price', 'costPrice'], order: 't.id', softDelete: true,
+  search: ['t.name', 't.brand', 't.barcode'], // the name box's suggestions (?all=1&limit=&q=), admin only
   join: 'JOIN categories c ON c.id = t.category_id',
   extra: `, c.name AS category,
     COALESCE((SELECT sum(s.stock) FROM branch_stock s JOIN branches b ON b.id = s.branch_id AND b.active = true WHERE s.product_id = t.id), 0)::int AS "stockTotal"`,

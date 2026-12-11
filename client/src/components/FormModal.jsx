@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Modal } from 'react-bootstrap'
 import api from '../api'
 import RolePicker from './RolePicker'
+import NameSuggest from './NameSuggest'
 
 // fields: [{ name, label, type: text|password|number|pin|role|textarea|select|choice|checkbox, options?, choices?, required? }]
 // Parent sets `key` per record so state resets between Add and Edit.
@@ -19,6 +20,11 @@ export default function FormModal({ title, fields, initial, onSubmit, onHide }) 
   const input = (f) => {
     const v = values[f.name] ?? ''
     const common = { id: f.name, required: f.required }
+    if (f.suggest && !initial.id) {
+      // Copy the chosen product's details into the form; the barcode is never copied because it must be unique per product.
+      const pick = (r) => setValues((s) => ({ ...s, name: r.name, ...Object.fromEntries(f.suggest.fill.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) }))
+      return <NameSuggest id={f.name} value={v} required={f.required} url={f.suggest.url} onType={(t) => set(f.name, t)} onPick={pick} />
+    }
     if (f.type === 'checkbox') {
       return <div className="form-check"><input {...common} type="checkbox" className="form-check-input" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} /></div>
     }
