@@ -67,7 +67,7 @@ export default function Categories() {
       <div className="row g-3">
         {tiles.map((c) => (
           <div key={c.id} className="col-12 col-md-6 col-xl-4">
-            <div className="vt-card border h-100 p-3 d-flex flex-column" role="button" tabIndex={0}
+            <div className="vt-card border h-100 p-3 d-flex flex-column" style={{ cursor: 'pointer' }} role="button" tabIndex={0}
               onClick={() => navigate(`/admin/categories/${c.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/admin/categories/${c.id}`)}>
               <div className="d-flex align-items-center gap-3">
                 <span className="flex-shrink-0"><Icon name={iconFor(c.name)} size={40} /></span>
@@ -76,9 +76,9 @@ export default function Categories() {
                   <span className="text-secondary small">{c.productCount} product{c.productCount === 1 ? '' : 's'} · {c.subCount} sub-categor{c.subCount === 1 ? 'y' : 'ies'}</span>
                 </div>
               </div>
-              <div className="d-flex gap-1 mt-3" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(c)}>Edit</button>
-                <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => remove(c)}>Delete</button>
+              <div className="d-flex gap-1 mt-3">
+                <button type="button" className="btn btn-sm btn-outline-primary" onClick={(e) => { e.stopPropagation(); setEditing(c) }}>Edit</button>
+                <button type="button" className="btn btn-sm btn-outline-danger" onClick={(e) => { e.stopPropagation(); remove(c) }}>Delete</button>
                 <span className="ms-auto text-secondary small align-self-center">Open <Icon name="right" size={14} /></span>
               </div>
             </div>
