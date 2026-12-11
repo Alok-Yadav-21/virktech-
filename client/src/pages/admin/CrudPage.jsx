@@ -31,6 +31,7 @@ export default function CrudPage({ title, url, query, noun, columns, fields, def
   }
 
   const remove = async (row) => {
+    if (url === '/branches' && row.active) { toast.error('This branch is active. Edit it and set Active to No first, then delete it.'); return }
     if (!window.confirm(`${deleteVerb} this ${noun.toLowerCase()}?`)) return
     try {
       await api.delete(`${url}/${row.id}`)

@@ -38,3 +38,12 @@ test('only an admin can change categories; anyone can read them', async () => {
   expect((await request(app).get('/api/categories')).status).toBe(200)
   expect((await request(app).post('/api/categories').send({ name: 'Test Cat Nope' })).status).toBe(401)
 })
+
+test('an active branch cannot be deleted; an inactive one can', async () => {
+  const b = (await admin.post('/api/branches').send({ name: 'Test Cat Branch', area: 'Test Cat Area', active: true })).body
+  const r = await admin.delete(`/api/branches/${b.id}`)
+  expect(r.status).toBe(409)
+  expect((await admin.get(`/api/branches/${b.id}`)).status, 'still there').toBe(200)
+  expect((await admin.put(`/api/branches/${b.id}`).send({ active: false })).status).toBe(200)
+  const d = await admin.delete(`/api/branches/${b.id}`); expect(d.status, JSON.stringify(d.body)).toBe(200)
+})

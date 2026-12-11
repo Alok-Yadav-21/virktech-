@@ -67,6 +67,14 @@ export const branches = crud({
   adminFields: { ip: 'ip' }, // the shop's public IP; staff sign-in uses it to find their branch
   // Must be registered before /:id. postcodes.io needs no API key.
   setup: (router) => {
+    // An active branch cannot be deleted: switch it off first (Active = No), then delete.
+    router.delete('/:id', protect, requireRole('admin'), async (req, res, next) => {
+      try {
+        const b = Number.isInteger(+req.params.id) ? (await query('SELECT active FROM branches WHERE id = $1', [req.params.id])).rows[0] : null
+        if (b?.active) throw fail(409, 'This branch is active. Switch it off first (edit it and set Active to No), then delete it.')
+        next()
+      } catch (e) { next(e) }
+    })
     router.use((req, res, next) => { try { if (req.body && 'ip' in req.body) req.body.ip = checkIp(req.body.ip); next() } catch (e) { next(e) } })
     // The address of the computer asking, for the "Use this computer's IP" button.
     router.get('/my-ip', protect, requireRole('admin'), (req, res) => res.json({ ip: clientIp(req) }))
