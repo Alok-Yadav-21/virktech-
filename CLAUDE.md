@@ -110,3 +110,7 @@ Staff-only counter till at `/till` (full screen, opened from the staff menu; `ro
 ## Vape range (added on request, kept apart from electronics)
 
 Everything vape lives in its own tables (`vape_*`, migration 003), routes (`server/routes/vapes/`, mounted at `/api/vapes`), rules (`utils/vapeRules.js`), pages (`client/src/pages/vapes/`) and basket (`VapeCartContext`). It shares only helpers (scope, paging, validation, money maths in `rules.js`). Its stock, orders, revenue and profit are never added to electronics figures. Collection only, pay at the counter, customer must confirm 18+ at checkout (server refuses without `ageConfirmed: true`), staff check ID on handover. No disposables, no delivery, no loyalty points on vape orders.
+
+## Sub-categories (added on request)
+
+Electronics categories have two levels: a main category or a sub-category under one (`categories.parent_id`, migration 016; checked in `routes/catalogue.js`, `label` is "Parent › Child"). Admin's Categories page (`pages/admin/Categories.jsx`) shows main categories as icon cards with their sub-categories inside. A parent with sub-categories cannot be deleted. Products and the staff Add stock tiles use the flat list with the `label`.

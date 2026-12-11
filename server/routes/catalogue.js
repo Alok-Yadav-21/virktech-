@@ -5,8 +5,30 @@ import { fail, wrap } from '../utils/validate.js'
 import { protect, requireRole } from '../middleware/auth.js'
 import { checkIp, clientIp } from '../utils/branchByIp.js'
 
+// Two levels: a top-level category, or a sub-category whose parent is top-level. `label` ("Parent › Child") is what pickers show.
+async function checkParent(req, res, next) {
+  try {
+    if (!('parentId' in req.body)) return next()
+    if (req.body.parentId === '' || req.body.parentId == null) { req.body.parentId = null; return next() }
+    const pid = Number(req.body.parentId)
+    const parent = Number.isInteger(pid) ? (await query('SELECT id, parent_id FROM categories WHERE id = $1', [pid])).rows[0] : null
+    if (!parent) throw fail(400, 'Choose a parent from the list')
+    if (parent.parent_id) throw fail(400, 'A sub-category cannot have its own sub-categories')
+    if (req.params.id) {
+      if (+req.params.id === pid) throw fail(400, 'A category cannot be its own parent')
+      const kids = (await query('SELECT 1 FROM categories WHERE parent_id = $1 LIMIT 1', [req.params.id])).rowCount
+      if (kids) throw fail(400, 'This category has sub-categories, so it cannot go under another one')
+    }
+    req.body.parentId = pid
+    next()
+  } catch (e) { next(e) }
+}
+
 export const categories = crud({
-  table: 'categories', fields: { name: 'name' }, required: ['name'], order: 't.name',
+  table: 'categories', fields: { name: 'name', parentId: 'parent_id' }, required: ['name'], order: 'COALESCE(t.parent_id, t.id), t.parent_id NULLS FIRST, t.name',
+  extra: `, COALESCE((SELECT p.name || ' › ' FROM categories p WHERE p.id = t.parent_id), '') || t.name AS label,
+    (SELECT count(*)::int FROM products x WHERE x.category_id = t.id AND x.active) AS "productCount"`,
+  setup: (router) => { router.post('/', checkParent); router.put('/:id', checkParent) },
 })
 
 export const services = crud({

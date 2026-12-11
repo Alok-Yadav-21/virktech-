@@ -21,7 +21,7 @@ export const products = {
   fields: [
     { name: 'name', label: 'Name', required: true },
     { name: 'brand', label: 'Brand' },
-    { name: 'categoryId', label: 'Category', type: 'select', optionsFrom: '/categories', required: true },
+    { name: 'categoryId', label: 'Category', type: 'select', optionsFrom: '/categories', optionLabel: 'label', required: true },
     { name: 'price', label: 'Price (£)', type: 'number', required: true },
     { name: 'wasPrice', label: 'Was price (£, optional)', type: 'number' },
     { name: 'costPrice', label: 'Bought for (£, per item)', type: 'number', required: true, hint: 'Needed so profit is counted. A recorded delivery takes over once there is one for this product.' },
@@ -31,12 +31,6 @@ export const products = {
     { name: 'description', label: 'Description', type: 'textarea' },
     activeField,
   ],
-}
-
-export const categories = {
-  title: 'Categories', noun: 'Category', url: '/categories', defaults: {},
-  columns: [{ key: 'name', label: 'Name' }],
-  fields: [{ name: 'name', label: 'Name', required: true }],
 }
 
 export const services = {

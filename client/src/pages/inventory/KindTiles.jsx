@@ -34,7 +34,7 @@ export function KindStep({ onPick }) {
 // Step 2: which kind of electronics (the shop's categories) or which type of vape. "Everything" skips the choice.
 export function SubStep({ kind, onPick }) {
   const cats = useFetch(kind === 'electronics' ? '/categories' : null)
-  const options = kind === 'electronics' ? (cats.data || []).map((c) => ({ value: String(c.id), label: c.name })) : VAPE_KINDS.map((k) => ({ value: k, label: k }))
+  const options = kind === 'electronics' ? (cats.data || []).map((c) => ({ value: String(c.id), label: c.label })) : VAPE_KINDS.map((k) => ({ value: k, label: k }))
   return (
     <>
       <h2 className="h4 mb-3">Which kind?</h2>
