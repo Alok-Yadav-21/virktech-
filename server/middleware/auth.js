@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import bcrypt from 'bcryptjs'
 import { query } from '../db.js'
 import { fail } from '../utils/validate.js'
 
@@ -20,6 +21,12 @@ const guard = (cookie) => async (req, res, next) => {
     if (user.role === 'staff' && (claims.sid ?? null) !== (user.login_sid ?? null)) throw fail(401, 'You were signed out. Please log in again')
     req.sid = claims.sid
     req.user = user // snake_case DB row; use req.user.branch_id for scoping
+    // Every delete by an admin needs their password again, so an unattended or borrowed session cannot remove anything.
+    if (req.method === 'DELETE' && user.role === 'admin') {
+      const given = req.get('x-admin-password')
+      if (!given) throw fail(403, 'Enter your password to delete')
+      if (!(await bcrypt.compare(decodeURIComponent(given), user.password))) throw fail(403, 'Wrong password, nothing was deleted')
+    }
     next()
   } catch (e) { next(e) }
 }

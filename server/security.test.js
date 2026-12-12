@@ -99,3 +99,13 @@ test('repeated failed logins are throttled with a JSON message', async () => {
     process.env.NODE_ENV = before
   }
 })
+
+test("an admin delete needs the admin's password", async () => {
+  const agent = request.agent(app)
+  expect((await agent.post('/api/auth/login').send({ email: 'admin@demo.com', password: 'Password123!' })).status).toBe(200)
+  const cat = (await agent.post('/api/categories').send({ name: 'Test Confirm Delete' })).body
+  expect((await agent.delete(`/api/categories/${cat.id}`)).status, 'no password').toBe(403)
+  expect((await agent.delete(`/api/categories/${cat.id}`).set('x-admin-password', 'wrong-one')).status, 'wrong password').toBe(403)
+  expect((await agent.get(`/api/categories/${cat.id}`)).status, 'still there').toBe(200)
+  expect((await agent.delete(`/api/categories/${cat.id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
+})

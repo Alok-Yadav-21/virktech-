@@ -11,6 +11,7 @@ import { AuthProvider } from './context/AuthContext.jsx'
 import { BranchProvider } from './context/BranchContext.jsx'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import PasswordConfirm from './components/PasswordConfirm.jsx'
 
 // Each deploy renames the script files. A tab or cached page from before one asks for a page's script by its old name and
 // the load fails, which used to leave a blank screen. Load a fresh copy once; the flag stops a reload loop if it keeps failing.
@@ -28,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <VapeCartProvider>
             <ErrorBoundary>
               <App />
+              <PasswordConfirm />
             </ErrorBoundary>
           </VapeCartProvider>
         </BranchProvider>

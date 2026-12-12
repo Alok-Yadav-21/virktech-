@@ -28,14 +28,14 @@ test('sub-categories nest to any depth and show as "Parent › Child"', async ()
   expect((await admin.put(`/api/categories/${main.id}`).send({ parentId: main.id })).status, 'own parent').toBe(400)
   expect((await admin.put(`/api/categories/${main.id}`).send({ parentId: child.body.id })).status, 'under its own child').toBe(400)
   expect((await admin.post('/api/categories').send({ name: 'Test Cat Bad', parentId: 999999 })).status, 'no such parent').toBe(400)
-  expect((await admin.delete(`/api/categories/${main.id}`)).status, 'parent still has a child').toBeGreaterThanOrEqual(400)
+  expect((await admin.delete(`/api/categories/${main.id}`).set('x-admin-password', 'Password123!')).status, 'parent still has a child').toBeGreaterThanOrEqual(400)
 
   const other = (await admin.post('/api/categories').send({ name: 'Test Cat Other' })).body
   expect((await admin.put(`/api/categories/${other.id}`).send({ parentId: main.id })).status, 'a main can move under another').toBe(200)
   expect((await admin.put(`/api/categories/${other.id}`).send({ parentId: '' })).body.parentId, 'and back to main').toBeNull()
-  expect((await admin.delete(`/api/categories/${grand.body.id}`)).status).toBe(200)
-  expect((await admin.delete(`/api/categories/${child.body.id}`)).status).toBe(200)
-  expect((await admin.delete(`/api/categories/${main.id}`)).status).toBe(200)
+  expect((await admin.delete(`/api/categories/${grand.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
+  expect((await admin.delete(`/api/categories/${child.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
+  expect((await admin.delete(`/api/categories/${main.id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
 })
 
 test('only an admin can change categories; anyone can read them', async () => {
@@ -45,11 +45,11 @@ test('only an admin can change categories; anyone can read them', async () => {
 
 test('an active branch cannot be deleted; an inactive one can', async () => {
   const b = (await admin.post('/api/branches').send({ name: 'Test Cat Branch', area: 'Test Cat Area', active: true })).body
-  const r = await admin.delete(`/api/branches/${b.id}`)
+  const r = await admin.delete(`/api/branches/${b.id}`).set('x-admin-password', 'Password123!')
   expect(r.status).toBe(409)
   expect((await admin.get(`/api/branches/${b.id}`)).status, 'still there').toBe(200)
   expect((await admin.put(`/api/branches/${b.id}`).send({ active: false })).status).toBe(200)
-  const d = await admin.delete(`/api/branches/${b.id}`); expect(d.status, JSON.stringify(d.body)).toBe(200)
+  const d = await admin.delete(`/api/branches/${b.id}`).set('x-admin-password', 'Password123!'); expect(d.status, JSON.stringify(d.body)).toBe(200)
 })
 
 test('a name may repeat under different parents, but not among siblings', async () => {

@@ -63,7 +63,7 @@ test('receiving a delivery adds stock; editing changes it by the difference; del
   expect(edited.status).toBe(200)
   expect(await stockAt(blv)).toBe(startStock + 120)
 
-  expect((await as.admin.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${made.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(204)
   expect(await stockAt(blv)).toBe(startStock)
   expect((await as.admin.get(`/api/deliveries/${made.body.id}`)).status).toBe(404)
 })
@@ -71,11 +71,11 @@ test('receiving a delivery adds stock; editing changes it by the difference; del
 test('a delivery cannot be removed once its stock has been sold', async () => {
   const made = await as.admin.post('/api/deliveries').send(body(5, 10))
   await query('UPDATE branch_stock SET stock = 2 WHERE branch_id = $1 AND product_id = $2', [blv, product.id]) // 3 of the 5 "sold"
-  const r = await as.admin.delete(`/api/deliveries/${made.body.id}`)
+  const r = await as.admin.delete(`/api/deliveries/${made.body.id}`).set('x-admin-password', 'Password123!')
   expect(r.status).toBe(409)
   expect(await stockAt(blv)).toBe(2) // nothing half-done
   await query('UPDATE branch_stock SET stock = $3 WHERE branch_id = $1 AND product_id = $2', [blv, product.id, startStock + 5])
-  expect((await as.admin.delete(`/api/deliveries/${made.body.id}`)).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${made.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(204)
 })
 
 test('bad input is refused with a clear message', async () => {
@@ -100,14 +100,14 @@ test('only admin can use deliveries, and admin must name the branch', async () =
     ['read', await as.staff.get(`/api/deliveries/${id}`)],
     ['record', await as.staff.post('/api/deliveries').send(body(1, 1))],
     ['edit', await as.staff.put(`/api/deliveries/${id}`).send(body(1, 1))],
-    ['undo', await as.staff.delete(`/api/deliveries/${id}`)],
+    ['undo', await as.staff.delete(`/api/deliveries/${id}`).set('x-admin-password', 'Password123!')],
   ]) expect(r.status, `staff ${what}`).toBe(403)
 
   expect((await as.admin.post('/api/deliveries').send(body(1, 1, { branchId: undefined }))).status, 'no branch chosen').toBe(400)
   const other = await as.admin.post('/api/deliveries').send(body(7, 3, { branchId: sid }))
   expect(other.status).toBe(201)
-  expect((await as.admin.delete(`/api/deliveries/${other.body.id}`)).status).toBe(204)
-  expect((await as.admin.delete(`/api/deliveries/${id}`)).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${other.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(204)
+  expect((await as.admin.delete(`/api/deliveries/${id}`).set('x-admin-password', 'Password123!')).status).toBe(204)
 })
 
 test('margins show bought price, sold price and the profit between them', async () => {
@@ -139,8 +139,8 @@ test('margins show bought price, sold price and the profit between them', async 
   } finally {
     await query("DELETE FROM orders WHERE reference LIKE 'TEST-MARGIN-%'")
   }
-  await as.admin.delete(`/api/deliveries/${a.body.id}`)
-  await as.admin.delete(`/api/deliveries/${b.body.id}`)
+  await as.admin.delete(`/api/deliveries/${a.body.id}`).set('x-admin-password', 'Password123!')
+  await as.admin.delete(`/api/deliveries/${b.body.id}`).set('x-admin-password', 'Password123!')
 })
 
 test('profit counts every item: sales with no recorded cost and repair profit are shown, not dropped', async () => {
@@ -190,7 +190,7 @@ test('a "bought for" price on the product counts for profit, a delivery takes ov
 
     const d = await as.admin.post('/api/deliveries').send({ supplier: 'T', branchId: blv, items: [{ productId: p.id, qty: 1, unitCost: 25 }] })
     expect((await row()).cost, 'a recorded delivery takes over').toBe(25)
-    await as.admin.delete(`/api/deliveries/${d.body.id}`)
+    await as.admin.delete(`/api/deliveries/${d.body.id}`).set('x-admin-password', 'Password123!')
 
     expect(JSON.stringify((await request(app).get(`/api/products/${p.id}`)).body)).not.toContain('costPrice')
     expect((await request(app).get('/api/products')).body.every((x) => !('costPrice' in x))).toBe(true)

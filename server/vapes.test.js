@@ -85,8 +85,8 @@ test('vape deliveries add stock, and only admin can record them', async () => {
   const other = await as.admin.post('/api/vapes/deliveries').send({ ...body, branchId: sid })
   expect(other.status).toBe(201)
   expect((await as.staff.get(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(403)
-  expect((await as.staff.delete(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(403)
-  expect((await as.admin.delete(`/api/vapes/deliveries/${other.body.id}`)).status).toBe(204)
+  expect((await as.staff.delete(`/api/vapes/deliveries/${other.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(403)
+  expect((await as.admin.delete(`/api/vapes/deliveries/${other.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(204)
   expect(await stockAt(sid)).toBe(0)
 })
 

@@ -385,7 +385,7 @@ test('admin manages staff and customers; resets and deactivation take effect imm
 
   const adminId = (await query("SELECT id FROM users WHERE email = 'admin@demo.com'")).rows[0].id
   expect((await as.admin.put(`/api/users/${adminId}`).send({ name: 'x' })).status, 'admin accounts are not editable here').toBe(404)
-  expect((await as.admin.delete(`/api/users/${adminId}`)).status).toBe(404)
+  expect((await as.admin.delete(`/api/users/${adminId}`).set('x-admin-password', 'Password123!')).status).toBe(404)
 
   const id = (await query("SELECT id FROM users WHERE pin = '900200'")).rows[0].id
   const listed = (await as.admin.get('/api/users?role=staff&q=Flows')).body.find((u) => u.id === id)
@@ -403,7 +403,7 @@ test('admin manages staff and customers; resets and deactivation take effect imm
   as.sidcup = await loginPin('900300')
   expect((await request(app).post('/api/auth/login').send({ email: 'x@test.local', password: PW })).status, 'staff have no password').toBe(401)
 
-  expect((await as.admin.delete(`/api/users/${id}`)).status).toBe(200)
+  expect((await as.admin.delete(`/api/users/${id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
   expect((await as.sidcup.get('/api/auth/me')).status, 'deactivated: locked out at once').toBe(401)
   await atPinBranch('900300')
   expect((await request(app).post('/api/auth/pin-login').send({ pin: '900300', branchId: await branchOf('900300') })).status).toBe(401)

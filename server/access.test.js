@@ -113,7 +113,7 @@ test('staff cannot use admin routes or place customer bookings', async () => {
   const s = as.staff
   expect((await s.get('/api/users')).status).toBe(403)
   expect((await s.post('/api/products').send({})).status).toBe(403)
-  expect((await s.delete('/api/branches/1')).status).toBe(403)
+  expect((await s.delete('/api/branches/1').set('x-admin-password', 'Password123!')).status).toBe(403)
   expect((await s.post('/api/loyalty/adjust').send({ userId: 1, delta: 5, note: 'x' })).status).toBe(403)
   expect((await s.patch(`/api/repairs/${refs.repair}/technician`).send({ technicianId: null })).status).toBe(403)
   expect((await s.post('/api/repairs').send({})).status).toBe(403)

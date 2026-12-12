@@ -7,7 +7,7 @@ test('catalogue writes and ?all=1 need a login', async () => {
   for (const base of ['products', 'categories', 'services', 'branches']) {
     expect((await request(app).post(`/api/${base}`).send({})).status).toBe(401)
     expect((await request(app).put(`/api/${base}/1`).send({})).status).toBe(401)
-    expect((await request(app).delete(`/api/${base}/1`)).status).toBe(401)
+    expect((await request(app).delete(`/api/${base}/1`).set('x-admin-password', 'Password123!')).status).toBe(401)
     expect((await request(app).get(`/api/${base}?all=1`)).status).toBe(401)
   }
 })

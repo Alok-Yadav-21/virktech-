@@ -79,6 +79,8 @@ client/src/  api.js  context/(Auth,Cart)  hooks/useFetch.js  components/  layout
 
 Stripe / online payments (pay on collection only), staff timesheets and wages, purchase orders / a suppliers table (a delivery just stores the supplier name) / stock transfers / stocktakes / reorder rules / stock ledger (stock is one integer per product per branch, nothing more), audit-log UI, archive/restore lifecycles, mock backend or second adapter, Supabase / RLS / edge functions, in-app notifications, force-password-change flows, username login, warranty tables, customer notes, saved-address tables, 3D/globe/meteor/aurora effects, design-lab pages, guest repair booking (user must register first).
 
+**Admin deletes need the password again**: any `DELETE` by an admin must carry `x-admin-password` (checked in `middleware/auth.js`, wrong guesses limited); the client asks for it in `components/PasswordConfirm.jsx` from `api.js`, so new delete buttons need nothing extra.
+
 ## Status vocabulary (single source: `server/utils/rules.js`, mirrored in `client/src/constants.js`)
 
 Never hard-code a status string inside a page. Import it.

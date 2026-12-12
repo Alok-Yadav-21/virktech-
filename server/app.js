@@ -7,7 +7,7 @@ import { join } from 'path'
 import { fileURLToPath } from 'url'
 import { config } from './config.js'
 import { query } from './db.js'
-import { apiLimiter } from './middleware/limits.js'
+import { apiLimiter, deleteLimiter } from './middleware/limits.js'
 import { protect, requireRole } from './middleware/auth.js'
 import { requestLogger } from './middleware/logger.js'
 import { notFound, errorHandler } from './middleware/error.js'
@@ -64,6 +64,7 @@ app.get('/api/health/db', async (req, res) => {
 })
 
 app.use('/api', apiLimiter)
+app.use('/api', deleteLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/products', products)
 app.use('/api/categories', categories)

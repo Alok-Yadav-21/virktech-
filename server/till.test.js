@@ -232,7 +232,7 @@ test('admin sets a staff role; deleting staff hides them and frees the PIN', asy
   const made = await as.admin.post('/api/users').send({ name: 'Role Test', pin: '919100', role: 'staff', branchId: b, staffRole: 'Repairer' })
   expect(made.body.staffRole).toBe('Repairer')
   expect((await as.admin.put(`/api/users/${made.body.id}`).send({ staffRole: 'Manager' })).body.staffRole).toBe('Manager')
-  expect((await as.admin.delete(`/api/users/${made.body.id}`)).status).toBe(200)
+  expect((await as.admin.delete(`/api/users/${made.body.id}`).set('x-admin-password', 'Password123!')).status).toBe(200)
   const list = (await as.admin.get('/api/users?role=staff&active=1&limit=100')).body
   expect(list.some((u) => u.id === made.body.id)).toBe(false)
   await atPinBranch('919100')
