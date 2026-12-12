@@ -24,9 +24,9 @@ export default function Shop() {
   const category = Number(params.get('category')) || null
   const tree = treeOf(categories.data || [])
   const current = category ? tree.byId.get(category) : null
-  // Only categories with something to sell; with a leaf chosen, keep its siblings on screen.
-  const inside = tree.children(category).filter((c) => tree.total(c.id))
-  const chips = inside.length ? inside : tree.children(current?.parentId).filter((c) => tree.total(c.id))
+  // Every category is offered, stocked or not; with a leaf chosen, keep its siblings on screen.
+  const inside = tree.children(category)
+  const chips = inside.length ? inside : tree.children(current?.parentId)
   const conditions = (params.get('condition') || '').split(',').filter(Boolean)
   const band = params.get('price') || ''
   const sort = params.get('sort') || 'featured'

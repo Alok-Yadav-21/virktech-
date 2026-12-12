@@ -11,10 +11,9 @@ const ICONS = { smartphone: 'phone', laptop: 'laptop', tablet: 'tablet', headpho
 export default function Services() {
   const { data, loading, error, reload } = useFetch('/services')
   const [q, setQ] = useState('')
-  // Hundreds of model-by-model repairs: show the first screenful (the general ones come first) and let people search the rest.
+  // Every repair is listed (the general ones come first); the box narrows the list to a model or a repair.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const found = (data || []).filter((s) => words.every((w) => `${s.title} ${s.description || ''}`.toLowerCase().includes(w)))
-  const shown = found.slice(0, 30)
   return (
     <>
       <h1 className="h3 mb-1">Repairs</h1>
@@ -24,7 +23,7 @@ export default function Services() {
       {loading && !data && <div className="d-grid gap-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} h="5rem" />)}</div>}
       {data && !data.length && <EmptyState icon="wrench" title="No services listed yet" action={<Link to="/app/book" className="btn btn-primary">Book a repair anyway</Link>}>Tell us what is wrong when you book.</EmptyState>}
       <div className="row g-2 g-md-3">
-        {shown.map((s) => (
+        {found.map((s) => (
           <div className="col-md-6" key={s.id}>
             <Link to={`/app/book?problem=${encodeURIComponent(s.title)}`} className="vt-card d-flex align-items-center gap-3 p-3 h-100">
               <span className="d-grid flex-none rounded-circle" style={{ placeItems: 'center', width: 52, height: 52, background: 'var(--vt-brand-100)', color: 'var(--vt-brand-700)' }}><Icon name={ICONS[s.icon] || 'wrench'} size={26} /></span>
@@ -39,7 +38,6 @@ export default function Services() {
         ))}
       </div>
       {data && !!q && !found.length && <p className="text-secondary mt-3">Nothing matches. <Link to="/app/book">Book a repair and describe it</Link>.</p>}
-      {found.length > shown.length && <p className="text-secondary mt-3">Showing {shown.length} of {found.length}. Search to narrow it down.</p>}
     </>
   )
 }

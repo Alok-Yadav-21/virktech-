@@ -31,10 +31,10 @@ export default function Home() {
   const [postcode, setPostcode] = useState('')
   const products = useFetch('/products')
   const categories = useFetch('/categories')
-  // The tree is thousands long: the home page shows only the second level that has something to sell (else the main ones).
+  // The tree is thousands long: the home page shows every second-level category (the Shop walks down from there).
   const tree = treeOf(categories.data || [])
-  const second = tree.children(null).flatMap((r) => tree.children(r.id)).filter((c) => tree.total(c.id))
-  const shown = (second.length ? second : tree.children(null)).slice(0, 12)
+  const second = tree.children(null).flatMap((r) => tree.children(r.id))
+  const shown = second.length ? second : tree.children(null)
 
   const list = products.data || []
   const deals = list.filter((p) => p.wasPrice > p.price).sort((a, b) => b.wasPrice / b.price - a.wasPrice / a.price).slice(0, 8)
