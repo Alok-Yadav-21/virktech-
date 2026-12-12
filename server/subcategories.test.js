@@ -51,3 +51,12 @@ test('an active branch cannot be deleted; an inactive one can', async () => {
   expect((await admin.put(`/api/branches/${b.id}`).send({ active: false })).status).toBe(200)
   const d = await admin.delete(`/api/branches/${b.id}`); expect(d.status, JSON.stringify(d.body)).toBe(200)
 })
+
+test('a name may repeat under different parents, but not among siblings', async () => {
+  const make = (name, parentId) => admin.post('/api/categories').send({ name, parentId })
+  const a = (await make('Test Cat A')).body
+  const b = (await make('Test Cat B')).body
+  expect((await make('Test Cat Apple', a.id)).status).toBe(201)
+  expect((await make('Test Cat Apple', b.id)).status, 'same name, other parent').toBe(201)
+  expect((await make('test cat apple', a.id)).status, 'same name, same parent').toBe(409)
+})

@@ -12,6 +12,7 @@ const bandOk = (price, band) => {
   return price >= Number(lo) && (hi === '' || price < Number(hi))
 }
 
+import { treeOf } from '../../categoryTree'
 // Filters live in the address bar, so a filtered view can be shared or reached with the back button.
 export default function Shop() {
   const [params, setParams] = useSearchParams()
@@ -20,7 +21,12 @@ export default function Shop() {
   const categories = useFetch('/categories')
 
   const q = params.get('q') || ''
-  const category = params.get('category') || ''
+  const category = Number(params.get('category')) || null
+  const tree = treeOf(categories.data || [])
+  const current = category ? tree.byId.get(category) : null
+  // Only categories with something to sell; with a leaf chosen, keep its siblings on screen.
+  const inside = tree.children(category).filter((c) => tree.total(c.id))
+  const chips = inside.length ? inside : tree.children(current?.parentId).filter((c) => tree.total(c.id))
   const conditions = (params.get('condition') || '').split(',').filter(Boolean)
   const band = params.get('price') || ''
   const sort = params.get('sort') || 'featured'
@@ -40,7 +46,7 @@ export default function Shop() {
   const all = products.data || []
   const term = q.trim().toLowerCase()
   const shown = all
-    .filter((p) => (!category || p.category === category)
+    .filter((p) => (!category || tree.within(p.categoryId, category))
       && (!term || `${p.name} ${p.brand} ${p.category}`.toLowerCase().includes(term))
       && (!conditions.length || conditions.includes(p.condition))
       && bandOk(p.price, band)
@@ -56,14 +62,15 @@ export default function Shop() {
   return (
     <>
       <div className="d-flex align-items-baseline justify-content-between gap-3">
-        <h1 className="h3 mb-0">{q ? `Results for "${q}"` : category || 'Shop'}</h1>
+        <h1 className="h3 mb-0">{q ? `Results for "${q}"` : current?.name || 'Shop'}</h1>
         {products.data && <span className="text-secondary small" aria-live="polite">{shown.length} {shown.length === 1 ? 'product' : 'products'}</span>}
       </div>
 
       <div className="vt-filterbar">
         <div className="vt-rail" role="group" aria-label="Categories">
           <Chip active={!category} onClick={() => set('category', '')}>All</Chip>
-          {categories.data?.map((c) => <Chip key={c.id} active={category === c.name} onClick={() => set('category', c.name)}>{c.name}</Chip>)}
+          {current?.parentId && <Chip onClick={() => set('category', String(current.parentId))}>Back to {tree.byId.get(current.parentId)?.name}</Chip>}
+          {chips.map((c) => <Chip key={c.id} active={category === c.id} onClick={() => set('category', String(c.id))}>{c.name}</Chip>)}
         </div>
         <div className="d-flex gap-2 pb-2">
           <button type="button" className="vt-chip" onClick={() => setOpen(true)}>

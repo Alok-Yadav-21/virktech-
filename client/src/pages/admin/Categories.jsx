@@ -91,7 +91,7 @@ export default function Categories() {
           title={editing.id ? 'Edit category' : editing.parentId ? 'Add sub-category' : 'Add category'}
           fields={[
             { name: 'name', label: 'Name', required: true },
-            { name: 'parentId', label: 'Sits under (leave empty for a main category)', type: 'select', options: parentOptions },
+            { name: 'parentId', label: 'Sits under (leave empty for a main category)', type: 'category', options: parentOptions },
           ]}
           initial={editing.id ? { ...editing, parentId: editing.parentId ?? '' } : { name: '', parentId: editing.parentId ?? '' }}
           onSubmit={save}

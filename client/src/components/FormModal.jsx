@@ -3,6 +3,7 @@ import { Modal } from 'react-bootstrap'
 import api from '../api'
 import RolePicker from './RolePicker'
 import NameSuggest from './NameSuggest'
+import CategoryPicker from './CategoryPicker'
 
 // fields: [{ name, label, type: text|password|number|pin|role|textarea|select|choice|checkbox, options?, choices?, required? }]
 // Parent sets `key` per record so state resets between Add and Edit.
@@ -29,6 +30,7 @@ export default function FormModal({ title, fields, initial, onSubmit, onHide }) 
       return <div className="form-check"><input {...common} type="checkbox" className="form-check-input" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} /></div>
     }
     if (f.type === 'textarea') return <textarea {...common} className="form-control" rows={3} value={v} onChange={(e) => set(f.name, e.target.value)} />
+    if (f.type === 'category') return <CategoryPicker id={f.name} value={values[f.name]} required={f.required} options={f.options} onChange={(x) => set(f.name, x)} />
     if (f.type === 'select') {
       return (
         <select {...common} className="form-select" value={v} onChange={(e) => set(f.name, e.target.value === '' ? '' : Number(e.target.value))}>

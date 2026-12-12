@@ -6,6 +6,7 @@ import Icon from '../../components/ui/Icon'
 import ProductCard, { ProductCardSkeleton } from '../../components/ui/ProductCard'
 import { Chip, ErrorState, SectionHead } from '../../components/ui/primitives'
 import { CATEGORY_IMAGES, REPAIR_ISSUES } from '../../constants'
+import { treeOf } from '../../categoryTree'
 
 const STEPS = [
   ['Book online', 'Tell us what is wrong and pick your branch. It takes about a minute.'],
@@ -30,6 +31,10 @@ export default function Home() {
   const [postcode, setPostcode] = useState('')
   const products = useFetch('/products')
   const categories = useFetch('/categories')
+  // The tree is thousands long: the home page shows only the second level that has something to sell (else the main ones).
+  const tree = treeOf(categories.data || [])
+  const second = tree.children(null).flatMap((r) => tree.children(r.id)).filter((c) => tree.total(c.id))
+  const shown = (second.length ? second : tree.children(null)).slice(0, 12)
 
   const list = products.data || []
   const deals = list.filter((p) => p.wasPrice > p.price).sort((a, b) => b.wasPrice / b.price - a.wasPrice / a.price).slice(0, 8)
@@ -92,8 +97,8 @@ export default function Home() {
             {categories.loading && Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="vt-tile"><span className="vt-skeleton" style={{ aspectRatio: 1, borderRadius: '1.25rem', marginBottom: 8 }} /><span className="vt-skeleton" style={{ height: 14, width: '70%' }} /></div>
             ))}
-            {categories.data?.map((c) => (
-              <Link key={c.id} to={`/shop?category=${encodeURIComponent(c.name)}`} className="vt-tile">
+            {categories.data && shown.map((c) => (
+              <Link key={c.id} to={`/shop?category=${c.id}`} className="vt-tile">
                 <div className="vt-tile-img">
                   {CATEGORY_IMAGES[c.name] && <img src={CATEGORY_IMAGES[c.name]} alt="" width="240" height="240" loading="lazy" decoding="async" />}
                 </div>

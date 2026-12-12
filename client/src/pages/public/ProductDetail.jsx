@@ -50,7 +50,7 @@ export default function ProductDetail() {
 
   const out = p.stockTotal < 1
   const saving = p.wasPrice > p.price ? p.wasPrice - p.price : 0
-  const related = (all || []).filter((x) => x.category === p.category && x.id !== p.id).slice(0, 8)
+  const related = (all || []).filter((x) => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 8)
   const inBasket = items.some((i) => i.productId === p.id)
   const addToBasket = () => { add(p); toast.success('Added to basket') }
   const buyNow = () => { if (!inBasket) add(p); navigate('/checkout') }
@@ -58,7 +58,7 @@ export default function ProductDetail() {
   return (
     <>
       <nav aria-label="Breadcrumb" className="small mb-2">
-        <Link to="/shop">Shop</Link> <span className="text-secondary">/</span> <Link to={`/shop?category=${encodeURIComponent(p.category)}`}>{p.category}</Link>
+        <Link to="/shop">Shop</Link> <span className="text-secondary">/</span> <Link to={`/shop?category=${p.categoryId}`}>{p.category}</Link>
       </nav>
       <div className="row g-4">
         <div className="col-md-6">
@@ -98,7 +98,7 @@ export default function ProductDetail() {
 
       {related.length > 0 && (
         <section className="mt-4" aria-labelledby="related-title">
-          <SectionHead title={<span id="related-title">More in {p.category}</span>} to={`/shop?category=${encodeURIComponent(p.category)}`} />
+          <SectionHead title={<span id="related-title">More in {p.category}</span>} to={`/shop?category=${p.categoryId}`} />
           <div className="vt-rail">{related.map((r) => <div key={r.id} className="vt-productwrap"><ProductCard p={r} /></div>)}</div>
         </section>
       )}

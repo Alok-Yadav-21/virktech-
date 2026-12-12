@@ -18,12 +18,16 @@ const RANGE = {
   electronics: {
     table: 'products', from: 'products p', name: 'p.name', detail: "concat_ws(' · ', p.brand, p.condition)",
     sub: 'p.category_id', stock: 'branch_stock',
+    // a category means everything inside it too, however deep
+    within: `p.category_id IN (WITH RECURSIVE down AS (SELECT id FROM categories WHERE id = $2::int
+      UNION ALL SELECT c.id FROM categories c JOIN down ON c.parent_id = down.id) SELECT id FROM down)`,
     apply: applyDeltas, check: checkProducts,
   },
   vape: {
     table: 'vape_products', from: 'vape_products p JOIN vape_brands b ON b.id = p.brand_id', name: "b.name || ' ' || p.name",
     detail: "concat_ws(' · ', p.flavour, p.nicotine_mg::text || 'mg')",
     sub: 'p.kind', stock: 'vape_stock',
+    within: 'p.kind = $2::text',
     apply: applyVapeDeltas, check: checkVapeProducts,
   },
 }
@@ -57,7 +61,7 @@ router.get('/items', wrap(async (req, res) => {
   const { rows } = await query(
     `SELECT p.id, ${r.name} AS name, ${r.detail} AS detail, p.image, p.barcode, COALESCE(s.stock, 0)::int AS stock
      FROM ${r.from} LEFT JOIN ${r.stock} s ON s.product_id = p.id AND s.branch_id = $1
-     WHERE p.active AND ($2::text IS NULL OR ${r.sub}::text = $2::text) AND ($3::text IS NULL OR ${r.name} ILIKE $3 OR p.barcode = $4)
+     WHERE p.active AND ($2::text IS NULL OR ${r.within}) AND ($3::text IS NULL OR ${r.name} ILIKE $3 OR p.barcode = $4)
      ORDER BY ${r.name} LIMIT $5 OFFSET $6`,
     [req.user.branch_id, sub || null, req.query.q ? likeOf(req.query.q) : null, String(req.query.q || '').trim(), limit, offset])
   res.json(rows)
