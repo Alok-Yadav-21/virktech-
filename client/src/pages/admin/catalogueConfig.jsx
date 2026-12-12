@@ -35,7 +35,7 @@ export const products = {
 }
 
 export const services = {
-  title: 'Services', noun: 'Service', url: '/services', defaults: { basePrice: 0, active: true },
+  title: 'Services', noun: 'Service', url: '/services', searchable: true, searchHint: 'Search services by model or repair', defaults: { basePrice: 0, active: true },
   columns: [
     { key: 'title', label: 'Title' },
     { key: 'description', label: 'Description' },

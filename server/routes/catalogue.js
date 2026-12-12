@@ -36,7 +36,7 @@ export const categories = crud({
 })
 
 export const services = crud({
-  table: 'services', required: ['title'], order: 't.id',
+  table: 'services', required: ['title'], order: 't.id', search: ['t.title', 't.description'],
   fields: { title: 'title', description: 'description', icon: 'icon', basePrice: 'base_price', active: 'active' },
 })
 
