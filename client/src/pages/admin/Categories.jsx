@@ -7,6 +7,7 @@ import Icon from '../../components/ui/Icon'
 import FormModal from '../../components/FormModal'
 import { iconFor } from '../inventory/KindTiles'
 import CrudPage from './CrudPage'
+import { treeOf } from '../../categoryTree'
 import { products as vapeProducts } from '../vapes/vapeConfig'
 
 // Categories as picture tiles, any depth: click a tile to open it and see (and add) the categories inside it.
@@ -19,6 +20,7 @@ export default function Categories() {
   const [editing, setEditing] = useState(null) // null = closed, {} = new, row = edit
 
   const all = data || []
+  const tree = treeOf(all) // tile counts include everything inside a category
   const byId = (i) => all.find((c) => c.id === i)
   const current = here ? byId(here) : null
   const tiles = all.filter((c) => (c.parentId ?? null) === here)
@@ -85,7 +87,7 @@ export default function Categories() {
                 <span className="flex-shrink-0"><Icon name={iconFor(c.name)} size={40} /></span>
                 <div className="flex-grow-1">
                   <strong className="d-block fs-5 lh-sm">{c.name}</strong>
-                  <span className="text-secondary small">{!here && c.name === 'Vapes' ? 'Open to see your vape items' : <>{c.productCount} product{c.productCount === 1 ? '' : 's'} · {c.subCount} sub-categor{c.subCount === 1 ? 'y' : 'ies'}</>}</span>
+                  <span className="text-secondary small">{!here && c.name === 'Vapes' ? 'Open to see your vape items' : <>{tree.total(c.id)} product{tree.total(c.id) === 1 ? '' : 's'} · {c.subCount} sub-categor{c.subCount === 1 ? 'y' : 'ies'}</>}</span>
                 </div>
               </div>
               <div className="d-flex gap-1 mt-3">
