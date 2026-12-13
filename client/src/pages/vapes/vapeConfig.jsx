@@ -7,7 +7,7 @@ const active = { key: 'active', label: 'Active', render: (r) => <span className=
 const activeField = { name: 'active', label: 'Active', type: 'checkbox' }
 
 export const products = {
-  title: 'Vape products', noun: 'Vape product', url: '/vapes/products', searchable: true, searchHint: 'Search vape products by name, flavour, brand or barcode',
+  title: 'Vape products', noun: 'Vape product', url: '/vapes/products', vapeGroups: true, searchable: true, searchHint: 'Search vape products by name, flavour, brand or barcode',
   defaults: { kind: 'E-liquid', flavourGroup: 'Unflavoured', nicotineMg: 0, active: true },
   columns: [
     { key: 'image', label: '', render: (r) => r.image && <img src={r.image} alt="" width="48" height="36" className="object-fit-cover rounded" /> },
@@ -25,6 +25,7 @@ export const products = {
       hint: 'Start typing: pick a product that already exists to copy its details, then change what differs.' },
     { name: 'brandId', label: 'Brand', type: 'select', optionsFrom: '/vapes/brands', required: true, hint: 'Add brands under Vape brands first.' },
     { name: 'kind', label: 'Type', type: 'choice', choices: VAPE_KINDS },
+    { name: 'group', label: 'Catalogue group (optional)', hint: 'Where it sits, e.g. E-Liquids > 5mg > Bar Juice' },
     { name: 'flavour', label: 'Flavour (e.g. Blue razz lemonade)' },
     { name: 'flavourGroup', label: 'Flavour type', type: 'choice', choices: FLAVOUR_GROUPS },
     { name: 'nicotineMg', label: 'Nicotine strength (mg/ml, 0 to 20)', type: 'number', required: true },

@@ -4,6 +4,7 @@ import useFetch from '../../hooks/useFetch'
 import Icon from '../../components/ui/Icon'
 import AgeGate from '../../components/vapes/AgeGate'
 import VapeCard from '../../components/vapes/VapeCard'
+import VapeGroups, { inGroup } from '../../components/vapes/VapeGroups'
 import { ProductCardSkeleton } from '../../components/ui/ProductCard'
 import { Chip, EmptyState, ErrorState, Sheet } from '../../components/ui/primitives'
 import { useVapeCart } from '../../context/VapeCartContext'
@@ -19,6 +20,7 @@ export default function VapeShop() {
   const brands = useFetch('/vapes/brands')
 
   const q = params.get('q') || ''
+  const at = params.get('group') || ''
   const brand = params.get('brand') || ''
   const kinds = (params.get('kind') || '').split(',').filter(Boolean)
   const groups = (params.get('flavour') || '').split(',').filter(Boolean)
@@ -39,13 +41,17 @@ export default function VapeShop() {
   const nicOptions = [...new Set(all.map((p) => p.nicotineMg))].sort((a, b) => a - b)
   const term = q.trim().toLowerCase()
   const shown = all
-    .filter((p) => (!brand || p.brand === brand)
+    .filter((p) => inGroup(p.group, at) && (!brand || p.brand === brand)
       && (!term || `${p.name} ${p.brand} ${p.flavour || ''} ${p.kind}`.toLowerCase().includes(term))
       && (!kinds.length || kinds.includes(p.kind))
       && (!groups.length || groups.includes(p.flavourGroup))
       && (!strengths.length || strengths.includes(String(p.nicotineMg)))
       && (!inStock || p.stockTotal > 0))
     .sort((a, b) => (sort === 'price-asc' ? a.price - b.price : sort === 'price-desc' ? b.price - a.price : 0))
+
+  // Thousands of items: show them once a last-level group is open, or when searching or filtering.
+  const leaf = !!at && shown.every((p) => (p.group || 'Other') === at)
+  const listing = leaf || !!term || !!brand || activeCount > 0
 
   return (
     <>
@@ -76,6 +82,7 @@ export default function VapeShop() {
       </div>
 
       <div className="mt-2">
+        <VapeGroups at={at} onAt={(v) => set('group', v)} />
         {products.error && <ErrorState onRetry={products.reload}>We could not load the vape range just now.</ErrorState>}
         {products.loading && !products.data && (
           <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 g-md-3">
@@ -87,7 +94,7 @@ export default function VapeShop() {
             {all.length ? 'Try a different word, or remove a filter.' : 'Please check back soon.'}
           </EmptyState>
         )}
-        {shown.length > 0 && (
+        {listing && shown.length > 0 && (
           <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 g-md-3">
             {shown.map((p) => <div className="col" key={p.id}><VapeCard p={p} /></div>)}
           </div>

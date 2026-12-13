@@ -1,7 +1,7 @@
+import { VAPE_KINDS } from '../utils/vapeRules.js'
 import { Router } from 'express'
 import { query, tx } from '../db.js'
 import { likeOf, pageOf } from '../utils/paging.js'
-import { VAPE_KINDS } from '../utils/vapeRules.js'
 import { fail, str, wrap } from '../utils/validate.js'
 import { stockDeltas, DELIVERY_LIMITS as L } from '../utils/rules.js'
 import { checkProducts, applyDeltas } from '../utils/deliveries.js'
@@ -27,7 +27,8 @@ const RANGE = {
     table: 'vape_products', from: 'vape_products p JOIN vape_brands b ON b.id = p.brand_id', name: "b.name || ' ' || p.name",
     detail: "concat_ws(' · ', p.flavour, p.nicotine_mg::text || 'mg')",
     sub: 'p.kind', stock: 'vape_stock',
-    within: 'p.kind = $2::text',
+    // a vape catalogue group, or (as before) a type such as 'Coil'
+    within: `(p.group_path = $2::text OR p.kind = $2::text OR ($2::text = 'Other' AND p.group_path IS NULL))`,
     apply: applyVapeDeltas, check: checkVapeProducts,
   },
 }
@@ -56,7 +57,9 @@ router.get('/items', wrap(async (req, res) => {
   const r = rangeOf(req.query.kind)
   const sub = req.query.sub
   if (sub && r.table === 'products' && !Number.isInteger(+sub)) throw fail(400, 'Choose a category from the list')
-  if (sub && r.table === 'vape_products' && !VAPE_KINDS.includes(sub)) throw fail(400, 'Choose a type from the list')
+  // a vape pick is a type, 'Other', or one of the catalogue's groups
+  if (sub && r.table === 'vape_products' && sub !== 'Other' && !VAPE_KINDS.includes(sub)
+    && !(await query('SELECT 1 FROM vape_products WHERE group_path = $1 LIMIT 1', [String(sub)])).rowCount) throw fail(400, 'Choose a type from the list')
   const { limit, offset } = pageOf(req, { def: 60, max: 200 })
   const { rows } = await query(
     `SELECT p.id, ${r.name} AS name, ${r.detail} AS detail, p.image, p.barcode, COALESCE(s.stock, 0)::int AS stock

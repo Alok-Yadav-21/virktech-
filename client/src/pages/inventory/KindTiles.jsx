@@ -2,7 +2,7 @@ import { useState } from 'react'
 import useFetch from '../../hooks/useFetch'
 import { treeOf } from '../../categoryTree'
 import Icon from '../../components/ui/Icon'
-import { VAPE_KINDS } from '../../vapeConstants'
+import VapeGroups from '../../components/vapes/VapeGroups'
 
 // A big, picture-first button. Whole tile is the tap target.
 export function BigTile({ icon, title, hint, onClick, tone = '' }) {
@@ -37,11 +37,22 @@ export function KindStep({ onPick }) {
 export function SubStep({ kind, onPick }) {
   const cats = useFetch(kind === 'electronics' ? '/categories' : null)
   const [at, setAt] = useState(null) // the category being looked inside; null = the top
+  const [group, setGroup] = useState('') // the vape group being looked inside
+  const groups = useFetch(kind === 'vape' ? '/vapes/products/groups' : null)
   const tree = treeOf(cats.data || [])
   const here = at ? tree.byId.get(at) : null
-  const options = kind === 'electronics'
-    ? tree.children(at).map((c) => ({ value: String(c.id), label: c.name, open: tree.children(c.id).length ? c.id : null }))
-    : VAPE_KINDS.map((k) => ({ value: k, label: k }))
+  const options = tree.children(at).map((c) => ({ value: String(c.id), label: c.name, open: tree.children(c.id).length ? c.id : null }))
+  if (kind === 'vape') {
+    // A group with nothing further inside is chosen straight away.
+    const open = (path) => (path && !(groups.data || []).some((g) => g.path.startsWith(`${path} > `)) ? onPick(path, path.split(' > ').slice(-2).join(' › ')) : setGroup(path))
+    return (
+      <>
+        <h2 className="h4 mb-3">Which kind?</h2>
+        {!group && <button type="button" className="btn btn-outline-secondary mb-3" onClick={() => onPick('', 'Everything')}><Icon name="search" size={16} /> Show everything</button>}
+        <VapeGroups at={group} onAt={open} />
+      </>
+    )
+  }
   return (
     <>
       <h2 className="h4 mb-3">{here ? here.label : 'Which kind?'}</h2>
