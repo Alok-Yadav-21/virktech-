@@ -81,6 +81,8 @@ Stripe / online payments (pay on collection only), staff timesheets and wages, p
 
 **Admin deletes need the password again**: any `DELETE` by an admin must carry `x-admin-password` (checked in `middleware/auth.js`, wrong guesses limited); the client asks for it in `components/PasswordConfirm.jsx` from `api.js`, so new delete buttons need nothing extra.
 
+**Deleting a product** (electronics or vape) sets `removed` (migration 019): it leaves every list and gives up its barcode, but the row stays for past sales. `active = false` alone is just hidden and still listed for the admin.
+
 ## Status vocabulary (single source: `server/utils/rules.js`, mirrored in `client/src/constants.js`)
 
 Never hard-code a status string inside a page. Import it.

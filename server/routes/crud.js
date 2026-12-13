@@ -12,6 +12,9 @@ export default function crud({ table, fields, required = [], join = '', extra = 
   const build = (cols, more, tail = '') => `SELECT t.id, ${Object.entries(cols).map(([k, c]) => `t.${c} AS "${k}"`).join(', ')}${extra}${more}${tail} FROM ${table} t ${join}`
   // adminExtra / adminFields (e.g. branch staff, bought-for price) are read and written by admin only, never in the public reads.
   const writable = { ...fields, ...adminFields }
+  // Products (the tables with a barcode) can be removed for good from the lists; see migration 019.
+  const removable = softDelete && 'barcode' in writable
+  const kept = removable ? ['NOT t.removed'] : []
   const select = build(fields, '')
   const adminSelect = build(writable, adminExtra)
   const pagedSelect = build(writable, adminExtra, ', count(*) OVER() AS total_count')
@@ -39,7 +42,7 @@ export default function crud({ table, fields, required = [], join = '', extra = 
       if (req.query.all && req.query.limit && search.length) {
         const { limit, offset } = pageOf(req)
         const args = []
-        const conds = []
+        const conds = [...kept]
         if (req.query.q) { args.push(likeOf(req.query.q)); conds.push(`(${search.map((c) => `${c} ILIKE $${args.length}`).join(' OR ')})`) }
         // filters: { queryName: 'sql column' }, a ' > ' path that includes everything inside it; 'Other' means the column is empty
         for (const [k, col] of Object.entries(filters)) {
@@ -51,7 +54,7 @@ export default function crud({ table, fields, required = [], join = '', extra = 
         const rows = (await query(`${pagedSelect} ${w} ORDER BY ${order} LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, limit, offset])).rows
         return sendPage(res, rows, ({ total_count, ...r }) => r)
       }
-      const where = req.query.all || !('active' in fields) ? '' : 'WHERE t.active = true'
+      const where = req.query.all || !('active' in fields) ? (kept.length ? `WHERE ${kept[0]}` : '') : 'WHERE t.active = true'
       res.json((await query(`${req.query.all ? adminSelect : select} ${where} ORDER BY ${order}`)).rows)
     }))
 
@@ -91,7 +94,9 @@ export default function crud({ table, fields, required = [], join = '', extra = 
 
   // Products are hidden, not deleted, so past orders keep their history. Others refuse if in use (FK -> 409).
   router.delete('/:id', ...admin, wrap(async (req, res) => {
-    const sql = softDelete ? `UPDATE ${table} SET active = false WHERE id = $1` : `DELETE FROM ${table} WHERE id = $1`
+    // A removed product also gives up its barcode, so the same code can go on a new product.
+    const off = removable ? 'active = false, removed = true, barcode = NULL' : 'active = false'
+    const sql = softDelete ? `UPDATE ${table} SET ${off} WHERE id = $1` : `DELETE FROM ${table} WHERE id = $1`
     const { rowCount } = await query(sql, [idOf(req)])
     if (!rowCount) throw bad(404, 'Not found')
     res.json({ ok: true })
