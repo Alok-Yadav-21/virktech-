@@ -6,6 +6,8 @@ import useFetch from '../../hooks/useFetch'
 import Icon from '../../components/ui/Icon'
 import FormModal from '../../components/FormModal'
 import { iconFor } from '../inventory/KindTiles'
+import CrudPage from './CrudPage'
+import { products as vapeProducts } from '../vapes/vapeConfig'
 
 // Categories as picture tiles, any depth: click a tile to open it and see (and add) the categories inside it.
 // /admin/categories = the main ones; /admin/categories/:id = what is inside that category.
@@ -38,6 +40,16 @@ export default function Categories() {
   const remove = async (c) => {
     if (!window.confirm(`Delete "${c.name}"?`)) return
     try { await api.delete(`/categories/${c.id}`); toast.success('Category removed'); reload() } catch { /* api.js already toasted why */ }
+  }
+
+  // Vape items live in the vape range, not in product categories: inside Vapes, show them by catalogue group, as customers do.
+  if (trail[0]?.name === 'Vapes') {
+    return (
+      <>
+        <Link to="/admin/categories" className="btn btn-sm btn-outline-secondary mb-3"><Icon name="left" size={16} /> All categories</Link>
+        <CrudPage {...vapeProducts} title="Vapes" />
+      </>
+    )
   }
 
   return (
@@ -73,7 +85,7 @@ export default function Categories() {
                 <span className="flex-shrink-0"><Icon name={iconFor(c.name)} size={40} /></span>
                 <div className="flex-grow-1">
                   <strong className="d-block fs-5 lh-sm">{c.name}</strong>
-                  <span className="text-secondary small">{c.productCount} product{c.productCount === 1 ? '' : 's'} · {c.subCount} sub-categor{c.subCount === 1 ? 'y' : 'ies'}</span>
+                  <span className="text-secondary small">{!here && c.name === 'Vapes' ? 'Open to see your vape items' : <>{c.productCount} product{c.productCount === 1 ? '' : 's'} · {c.subCount} sub-categor{c.subCount === 1 ? 'y' : 'ies'}</>}</span>
                 </div>
               </div>
               <div className="d-flex gap-1 mt-3">

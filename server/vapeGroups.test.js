@@ -22,6 +22,8 @@ test('groups are listed in catalogue order with counts, and one group can be ope
   expect(groups.slice(0, 2)).toEqual([{ path: 'Alpha > Test', count: 1 }, { path: 'Zed > 5mg > Test', count: 2 }])
   const inside = await admin.get(`/api/vapes/products?all=1&limit=50&group=${encodeURIComponent('Zed > 5mg > Test')}`)
   expect(inside.body.map((p) => p.id).sort()).toEqual(ids.slice(0, 2).sort())
+  const above = await admin.get('/api/vapes/products?all=1&limit=50&group=Zed')
+  expect(above.body.map((p) => p.id).sort(), 'a higher level holds everything inside it').toEqual(ids.slice(0, 2).sort())
   const other = await admin.get('/api/vapes/products?all=1&limit=200&group=Other')
   expect(other.body.every((p) => p.group === null)).toBe(true)
 })

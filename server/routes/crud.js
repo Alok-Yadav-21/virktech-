@@ -41,11 +41,11 @@ export default function crud({ table, fields, required = [], join = '', extra = 
         const args = []
         const conds = []
         if (req.query.q) { args.push(likeOf(req.query.q)); conds.push(`(${search.map((c) => `${c} ILIKE $${args.length}`).join(' OR ')})`) }
-        // filters: { queryName: 'sql column' }, exact match; 'Other' means the column is empty
+        // filters: { queryName: 'sql column' }, a ' > ' path that includes everything inside it; 'Other' means the column is empty
         for (const [k, col] of Object.entries(filters)) {
           if (!req.query[k]) continue
           if (req.query[k] === 'Other') conds.push(`${col} IS NULL`)
-          else { args.push(String(req.query[k])); conds.push(`${col} = $${args.length}`) }
+          else { args.push(String(req.query[k])); conds.push(`(${col} = $${args.length} OR starts_with(${col}, $${args.length} || ' > '))`) }
         }
         const w = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
         const rows = (await query(`${pagedSelect} ${w} ORDER BY ${order} LIMIT $${args.length + 1} OFFSET $${args.length + 2}`, [...args, limit, offset])).rows

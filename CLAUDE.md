@@ -119,4 +119,4 @@ Electronics categories nest to **any depth** (`categories.parent_id`, migration 
 
 ## Vape catalogue groups (added on request)
 
-`vape_products.group_path` / `group_order` (migration 018) hold the owner's vape catalogue groups, e.g. "E-Liquids > 5mg > Bar Juice". `GET /api/vapes/products/groups` lists them in catalogue order; `components/vapes/VapeGroups.jsx` drills through them on the customer vape shop, the admin Vape products page and the staff Add stock screen. Products without a group show under "Other". Vapes remain separate from product categories for stock and sales.
+`vape_products.group_path` / `group_order` (migration 018) hold the owner's vape catalogue groups, e.g. "E-Liquids > 5mg > Bar Juice". `GET /api/vapes/products/groups` lists them in catalogue order; `components/vapes/VapeGroups.jsx` drills through them on the customer vape shop, the admin Vape products page and the staff Add stock screen. Products without a group show under "Other". Admin > Categories > Vapes shows this same browser and the vape items (the category folders under Vapes are not used). Vapes remain separate from product categories for stock and sales.
