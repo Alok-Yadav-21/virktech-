@@ -56,15 +56,41 @@ async function replan(id, buf, name, mapping, parsed, mode = 'new', sheetName) {
 router.get('/template', wrap(async (req, res) => download(res, 'virktech-product-template.xlsx', await templateBuffer())))
 
 // Same name, many barcodes: one sheet with `count` rows to fill in (barcodes optionally counted up from a start number).
+// The categories at the bottom of a category's tree ("leaves"), each with the price and cost of a product already in it, so the
+// screen can fetch them instead of asking again. A category with nothing under it is its own single leaf.
+async function leavesOf(categoryId, q = '', limit = 300) {
+  const args = [categoryId]
+  let like = ''
+  if (q) { args.push(likeOf(q)); like = `AND l.label ILIKE $${args.length}` }
+  const { rows } = await query(
+    `WITH RECURSIVE d AS (SELECT id, name::text AS label, parent_id FROM categories WHERE id = $1
+       UNION ALL SELECT c.id, d.label || ' › ' || c.name, c.parent_id FROM categories c JOIN d ON c.parent_id = d.id),
+     l AS (SELECT d.id, d.label FROM d WHERE NOT EXISTS (SELECT 1 FROM categories k WHERE k.parent_id = d.id))
+     SELECT l.id, l.label, count(*) OVER() AS total,
+       (SELECT p.price FROM products p WHERE p.category_id = l.id AND NOT p.removed ORDER BY p.id DESC LIMIT 1) AS price,
+       (SELECT p.cost_price FROM products p WHERE p.category_id = l.id AND NOT p.removed ORDER BY p.id DESC LIMIT 1) AS "costPrice"
+     FROM l WHERE true ${like} ORDER BY l.label LIMIT ${Math.min(limit, 5000)}`, args)
+  return { total: rows[0]?.total ?? 0, rows: rows.map(({ total, ...r }) => r) }
+}
+const catIdOf = (v) => { if (!Number.isInteger(+v) || +v < 1) throw fail(400, 'Choose a category'); return +v }
+
+router.get('/leaves', wrap(async (req, res) => res.json(await leavesOf(catIdOf(req.query.categoryId), String(req.query.q || '').slice(0, 100)))))
+
 router.post('/generate', wrap(async (req, res) => {
   const name = str(req.body.name, { max: 200, label: 'Product name', required: true })
   const count = Number(req.body.count)
   if (!Number.isInteger(count) || count < 1 || count > 5000) throw fail(400, 'Number of items must be 1 to 5000')
   const num = (v, label) => { if (v === '' || v == null) return undefined; const n = Number(v); if (!(n >= 0)) throw fail(400, `${label} is not a valid price`); return n }
-  const rows = generatedRows({
-    name, count, category: str(req.body.category, { max: 400, label: 'Category' }), brand: str(req.body.brand, { max: 100, label: 'Brand' }),
-    price: num(req.body.price, 'Price'), costPrice: num(req.body.costPrice, 'Cost price'), startBarcode: str(req.body.startBarcode, { max: 64, label: 'Start barcode' }),
-  })
+  const common = { name, count, brand: str(req.body.brand, { max: 100, label: 'Brand' }), price: num(req.body.price, 'Price'), costPrice: num(req.body.costPrice, 'Cost price') }
+  let rows
+  if (req.body.categoryId) {
+    // One block of rows for every sub-category under the chosen category, so nobody types the categories again.
+    const { rows: leaves } = await leavesOf(catIdOf(req.body.categoryId), '', 5000)
+    if (leaves.length * count > 5000) throw fail(400, `That is ${leaves.length * count} rows. The most is 5000: lower the number per sub-category`)
+    rows = leaves.flatMap((l) => generatedRows({ ...common, category: l.label, price: common.price ?? l.price ?? undefined, costPrice: common.costPrice ?? l.costPrice ?? undefined }))
+  } else {
+    rows = generatedRows({ ...common, category: str(req.body.category, { max: 400, label: 'Category' }), startBarcode: str(req.body.startBarcode, { max: 64, label: 'Start barcode' }) })
+  }
   // Same column order as the template's first columns: name, barcode, sku, category, subcategory, price, cost, stock, brand
   download(res, 'virktech-bulk-products.xlsx', await sheetBuffer('Products', ['Product Name', 'Barcode', 'SKU / Product ID', 'Category', 'Subcategory', 'Selling Price', 'Cost Price', 'Stock Quantity', 'Brand'], rows))
 }))
@@ -110,27 +136,53 @@ router.get('/products', wrap(async (req, res) => {
 
 // Products typed in by hand: one name, category and price entered once, then only the barcodes differ. Each barcode becomes its own
 // product. Barcodes already in the shop are skipped and reported, never added twice or changed.
-async function addMany(template, codes) {
-  const rows = codes.map((code) => FIELDS.map((f) => (f.key === 'action' ? 'add' : f.key === 'barcode' ? code : template[f.key] ?? '')))
+async function addRows(list) { // list: [{ fields, code }]
+  const rows = list.map(({ fields, code }) => FIELDS.map((f) => (f.key === 'action' ? 'add' : f.key === 'barcode' ? code : fields[f.key] ?? '')))
   const map = Object.fromEntries(FIELDS.map((f, i) => [f.key, i]))
   return tx(async (db) => {
     await db.query('SELECT pg_advisory_xact_lock($1)', [LOCK])
     const plan = await planImport(db, rows, map)
     const added = []
     const skipped = []
-    plan.items.forEach((it, i) => {
+    plan.items.forEach((it) => {
       if (it.action === 'add') added.push(it)
-      else skipped.push({ barcode: codes[it.row - 2], reason: it.action === 'duplicate' ? 'Already in the shop' : it.errors.join('; ') })
+      else skipped.push({ barcode: list[it.row - 2].code, reason: it.action === 'duplicate' ? 'Already in the shop' : it.errors.join('; ') })
     })
     if (added.length) await applyPlan(db, { ...plan, items: added })
     return { added: added.map((it) => ({ id: it.id, barcode: it.rec.barcode })), skipped }
   })
 }
+const addMany = (template, codes) => addRows(codes.map((code) => ({ fields: template, code })))
 
 router.post('/products', wrap(async (req, res) => {
   const result = await addMany(req.body || {}, [String((req.body || {}).barcode ?? '')])
   if (result.skipped[0]) throw fail(result.skipped[0].reason === 'Already in the shop' ? 409 : 400, result.skipped[0].reason === 'Already in the shop' ? 'A product with that barcode already exists' : result.skipped[0].reason)
   res.status(201).json({ id: result.added[0].id })
+}))
+
+// Same product name for many sub-categories: rows = [{ categoryId, barcodes, price?, costPrice? }]. The category comes from the id, so
+// only the barcodes are typed. Barcodes already in the shop are skipped.
+router.post('/products/grid', wrap(async (req, res) => {
+  const { template = {}, rows = [] } = req.body || {}
+  if (!Array.isArray(rows) || !rows.length) throw fail(400, 'Enter at least one barcode')
+  const ids = [...new Set(rows.map((r) => catIdOf(r.categoryId)))]
+  const labels = new Map((await query(
+    `WITH RECURSIVE p AS (SELECT id, name::text AS label, parent_id FROM categories WHERE parent_id IS NULL
+       UNION ALL SELECT c.id, p.label || ' › ' || c.name, c.parent_id FROM categories c JOIN p ON c.parent_id = p.id)
+     SELECT id, label FROM p WHERE id = ANY($1)`, [ids])).rows.map((r) => [r.id, r.label]))
+  const seen = new Set()
+  const list = []
+  for (const r of rows) {
+    if (!labels.has(+r.categoryId)) throw fail(400, 'A category in the list does not exist')
+    for (const code of (Array.isArray(r.barcodes) ? r.barcodes : []).map((c) => String(c).trim()).filter(Boolean)) {
+      if (seen.has(code)) continue
+      seen.add(code)
+      list.push({ code, fields: { ...template, category: labels.get(+r.categoryId), ...(r.price !== '' && r.price != null ? { price: r.price } : {}), ...(r.costPrice !== '' && r.costPrice != null ? { costPrice: r.costPrice } : {}) } })
+    }
+  }
+  if (!list.length) throw fail(400, 'Enter at least one barcode')
+  if (list.length > 1000) throw fail(400, 'Add up to 1000 barcodes at a time')
+  res.status(201).json(await addRows(list))
 }))
 
 router.post('/products/bulk', wrap(async (req, res) => {

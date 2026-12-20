@@ -189,3 +189,33 @@ test('one name entered once, then only barcodes: each becomes its own product, e
   expect((await admin.post('/api/excel/products/bulk').send({ template, barcodes: [] })).status).toBe(400)
   expect((await admin.post('/api/excel/products/bulk').send({ template: { ...template, price: '' }, barcodes: ['XT063'] })).body.skipped[0].reason).toMatch(/Selling price/)
 })
+
+test('pick a category once: its sub-categories and prices are fetched and only barcodes are entered', async () => {
+  const top = (await query("SELECT id FROM categories WHERE name = 'XT Cat A' AND parent_id IS NULL")).rows[0].id
+  const a = (await query("INSERT INTO categories (name, parent_id) VALUES ('XT Cat Sub1', $1) RETURNING id", [top])).rows[0].id
+  const b = (await query("INSERT INTO categories (name, parent_id) VALUES ('XT Cat Sub2', $1) RETURNING id", [top])).rows[0].id
+  const leaves = await admin.get(`/api/excel/leaves?categoryId=${top}`)
+  expect(leaves.status).toBe(200)
+  const names = leaves.body.rows.map((l) => l.label)
+  expect(names).toContain('XT Cat A › XT Cat Sub1')
+  expect(names, 'a category with children is not itself a leaf').not.toContain('XT Cat A')
+  expect((await admin.get(`/api/excel/leaves?categoryId=${a}`)).body.rows.map((l) => l.id), 'a leaf is its own single row').toEqual([a])
+  expect((await admin.get('/api/excel/leaves')).status).toBe(400)
+
+  const r = await admin.post('/api/excel/products/grid').send({
+    template: { name: 'XT Grid Case', price: 4, costPrice: 1 },
+    rows: [{ categoryId: a, barcodes: ['XT070', 'XT071'] }, { categoryId: b, barcodes: ['XT072'], price: 6 }, { categoryId: b, barcodes: [] }],
+  })
+  expect(r.status).toBe(201)
+  expect(r.body.added.length).toBe(3)
+  const got = (await query("SELECT p.barcode, p.price, c.name AS cat FROM products p JOIN categories c ON c.id = p.category_id WHERE p.name = 'XT Grid Case' ORDER BY p.barcode")).rows
+  expect(got.map((g) => [g.barcode, g.price, g.cat])).toEqual([['XT070', 4, 'XT Cat Sub1'], ['XT071', 4, 'XT Cat Sub1'], ['XT072', 6, 'XT Cat Sub2']])
+  const again = await admin.post('/api/excel/products/grid').send({ template: { name: 'XT Grid Case', price: 4, costPrice: 1 }, rows: [{ categoryId: a, barcodes: ['XT070'] }] })
+  expect(again.body.skipped).toEqual([{ barcode: 'XT070', reason: 'Already in the shop' }])
+  expect((await admin.post('/api/excel/products/grid').send({ template: {}, rows: [{ categoryId: 999999, barcodes: ['XT073'] }] })).status).toBe(400)
+
+  const sheet = await admin.post('/api/excel/generate').send({ name: 'XT Grid Case', count: 2, categoryId: top, price: 4, costPrice: 1 })
+    .buffer().parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))) })
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(sheet.body)
+  expect(wb.worksheets[0].actualRowCount, 'header + 2 rows for each of the leaf sub-categories').toBeGreaterThanOrEqual(1 + 2 * 2)
+})
