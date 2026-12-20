@@ -81,7 +81,7 @@ export function readRow(cells, mapping) {
   }
   text('name', 200, 'Product name'); text('brand', 100, 'Brand'); text('description', 5000, 'Description'); text('image', 1000, 'Image URL')
   text('barcode', 64, 'Barcode'); text('sku', 64, 'SKU'); text('branch', 100, 'Branch')
-  if (rec.image && !/^https?:\/\//i.test(rec.image)) errors.push('Image must be a web address starting with http')
+  if (rec.image && !/^(https?:\/\/|\/)/i.test(rec.image)) errors.push('Image must be a web address (http...) or a path on this site')
   for (const [k, label] of [['price', 'Selling price'], ['wasPrice', 'Was price'], ['costPrice', 'Cost price']]) {
     const n = money(get(k), label, errors)
     if (n !== undefined) rec[k] = n

@@ -108,22 +108,36 @@ router.get('/products', wrap(async (req, res) => {
   res.set('X-Total-Count', String(total)).json(rows)
 }))
 
-// One product typed in by hand (no file). Same checks as a file row: a barcode or SKU that is already in use is refused.
-router.post('/products', wrap(async (req, res) => {
-  const body = req.body || {}
-  const cells = FIELDS.map((f) => (f.key === 'action' ? 'add' : body[f.key] ?? ''))
+// Products typed in by hand: one name, category and price entered once, then only the barcodes differ. Each barcode becomes its own
+// product. Barcodes already in the shop are skipped and reported, never added twice or changed.
+async function addMany(template, codes) {
+  const rows = codes.map((code) => FIELDS.map((f) => (f.key === 'action' ? 'add' : f.key === 'barcode' ? code : template[f.key] ?? '')))
   const map = Object.fromEntries(FIELDS.map((f, i) => [f.key, i]))
-  const made = await tx(async (db) => {
+  return tx(async (db) => {
     await db.query('SELECT pg_advisory_xact_lock($1)', [LOCK])
-    const plan = await planImport(db, [cells], map)
-    const it = plan.items[0]
-    if (!it) throw fail(400, 'Fill in the product details')
-    if (it.action === 'duplicate') throw fail(409, 'A product with that barcode or SKU already exists')
-    if (it.action !== 'add') throw fail(400, it.errors.join('; ') || 'That product cannot be added')
-    await applyPlan(db, plan)
-    return it.id
+    const plan = await planImport(db, rows, map)
+    const added = []
+    const skipped = []
+    plan.items.forEach((it, i) => {
+      if (it.action === 'add') added.push(it)
+      else skipped.push({ barcode: codes[it.row - 2], reason: it.action === 'duplicate' ? 'Already in the shop' : it.errors.join('; ') })
+    })
+    if (added.length) await applyPlan(db, { ...plan, items: added })
+    return { added: added.map((it) => ({ id: it.id, barcode: it.rec.barcode })), skipped }
   })
-  res.status(201).json({ id: made })
+}
+
+router.post('/products', wrap(async (req, res) => {
+  const result = await addMany(req.body || {}, [String((req.body || {}).barcode ?? '')])
+  if (result.skipped[0]) throw fail(result.skipped[0].reason === 'Already in the shop' ? 409 : 400, result.skipped[0].reason === 'Already in the shop' ? 'A product with that barcode already exists' : result.skipped[0].reason)
+  res.status(201).json({ id: result.added[0].id })
+}))
+
+router.post('/products/bulk', wrap(async (req, res) => {
+  const codes = [...new Set((Array.isArray(req.body?.barcodes) ? req.body.barcodes : []).map((c) => String(c).trim()).filter(Boolean))]
+  if (!codes.length) throw fail(400, 'Enter at least one barcode')
+  if (codes.length > 1000) throw fail(400, 'Add up to 1000 barcodes at a time')
+  res.status(201).json(await addMany(req.body.template || {}, codes))
 }))
 
 // Whole product database as a file in the template's layout, plus a second sheet with stock per branch.

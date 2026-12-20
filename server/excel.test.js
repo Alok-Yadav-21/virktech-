@@ -175,3 +175,17 @@ test('a product can be added by hand, and a barcode already in use is refused', 
   expect((await admin.post('/api/excel/products').send({ name: 'XT NoCode', category: 'XT Cat A', price: 1, costPrice: 1 })).status, 'needs a barcode or SKU').toBe(400)
   expect((await request(app).post('/api/excel/products').send(body)).status).toBe(401)
 })
+
+test('one name entered once, then only barcodes: each becomes its own product, existing barcodes are skipped', async () => {
+  const template = { name: 'XT Bulk Cola', category: 'XT Cat A > XT Cat M', price: 1.5, costPrice: 0.8, stock: 1, branch: 'Belvedere' }
+  const r = await admin.post('/api/excel/products/bulk').send({ template, barcodes: ['XT060', 'XT061', 'XT062', 'XT061', ' XT050 '] })
+  expect(r.status).toBe(201)
+  expect(r.body.added.map((a) => a.barcode)).toEqual(['XT060', 'XT061', 'XT062'])
+  expect(r.body.skipped).toEqual([{ barcode: 'XT050', reason: 'Already in the shop' }])
+  const rows = (await query("SELECT name, barcode, price FROM products WHERE name = 'XT Bulk Cola' ORDER BY barcode")).rows
+  expect(rows.length).toBe(3)
+  expect(rows.every((p) => p.price === 1.5)).toBe(true)
+  expect((await admin.post('/api/excel/products/bulk').send({ template, barcodes: ['XT060'] })).body.added, 'again adds nothing').toEqual([])
+  expect((await admin.post('/api/excel/products/bulk').send({ template, barcodes: [] })).status).toBe(400)
+  expect((await admin.post('/api/excel/products/bulk').send({ template: { ...template, price: '' }, barcodes: ['XT063'] })).body.skipped[0].reason).toMatch(/Selling price/)
+})

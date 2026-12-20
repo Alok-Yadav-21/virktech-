@@ -8,7 +8,7 @@ import BulkGenerator from '../../components/excel/BulkGenerator'
 import { ErrorState, Skeleton, Pill } from '../../components/ui/primitives'
 import { when } from '../../format'
 
-const TABS = [['upload', 'Upload'], ['manual', 'Add by hand'], ['files', 'Files & history'], ['products', 'Products'], ['bulk', 'Bulk entry']]
+const TABS = [['upload', 'Upload'], ['manual', 'Quick add'], ['files', 'Files & history'], ['products', 'Products'], ['bulk', 'Bulk entry']]
 
 // Excel & Product Management: Excel is the bulk way to change the product database; the website reads the same database.
 export default function ExcelProducts() {

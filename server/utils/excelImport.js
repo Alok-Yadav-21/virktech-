@@ -12,7 +12,9 @@ export async function planImport(db, rows, mapping, { newOnly = false } = {}) {
   const catId = new Map(cats.map((c) => [`${c.parent_id ?? 0}|${low(c.name)}`, c.id]))
   const { rows: brs } = await db.query('SELECT id, name, area FROM branches')
   const branchOf = new Map()
-  for (const b of brs) { branchOf.set(low(b.name), b.id); branchOf.set(low(b.area), b.id) }
+  // Several branches share a name ("Smart Phones Repair"); the area is the one that tells them apart, so it wins.
+  for (const b of brs) if (!branchOf.has(low(b.name))) branchOf.set(low(b.name), b.id)
+  for (const b of brs) branchOf.set(low(b.area), b.id)
 
   const toCreate = new Map() // 'parentKey|name' -> { key, name, parent }, parents always before children
   const resolve = (path) => {
