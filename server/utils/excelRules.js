@@ -3,19 +3,19 @@
 
 // key = the product field, label = the template heading, aliases = other headings that are recognised automatically.
 export const FIELDS = [
-  { key: 'name', label: 'Product Name', aliases: ['name', 'product', 'title', 'item', 'item name'] },
-  { key: 'barcode', label: 'Barcode', aliases: ['ean', 'upc', 'gtin', 'qr', 'barcode qr', 'code'] },
+  { key: 'name', label: 'Product Name', aliases: ['name', 'product', 'title', 'item', 'item name', 'product description'] },
+  { key: 'barcode', label: 'Barcode', aliases: ['ean', 'upc', 'gtin', 'qr', 'barcode qr', 'code', 'barcode ean'] },
   { key: 'sku', label: 'SKU / Product ID', aliases: ['sku', 'product id', 'productid', 'id', 'item code', 'ref'] },
   { key: 'category', label: 'Category', aliases: ['category path', 'main category', 'department', 'group'] },
   { key: 'subcategory', label: 'Subcategory', aliases: ['sub category', 'sub-category', 'subcat'] },
   { key: 'price', label: 'Selling Price', aliases: ['price', 'sell price', 'retail', 'retail price', 'rrp', 'sale price'] },
   { key: 'wasPrice', label: 'Was Price', aliases: ['old price', 'was', 'compare at price', 'original price'] },
   { key: 'costPrice', label: 'Cost Price', aliases: ['cost', 'buy price', 'bought for', 'buying price', 'purchase price'] },
-  { key: 'stock', label: 'Stock Quantity', aliases: ['stock', 'qty', 'quantity', 'units', 'on hand'] },
+  { key: 'stock', label: 'Stock Quantity', aliases: ['stock', 'stock qty', 'qty', 'quantity', 'units', 'on hand'] },
   { key: 'branch', label: 'Branch', aliases: ['shop', 'store', 'location'] },
   { key: 'brand', label: 'Brand', aliases: ['make', 'manufacturer'] },
   { key: 'condition', label: 'Condition', aliases: ['grade'] },
-  { key: 'description', label: 'Description', aliases: ['details', 'notes', 'desc'] },
+  { key: 'description', label: 'Description', aliases: ['details', 'notes', 'desc', 'product details'] },
   { key: 'image', label: 'Product Image URL', aliases: ['image', 'image url', 'photo', 'picture', 'img'] },
   { key: 'status', label: 'Status', aliases: ['active', 'visible', 'live'] },
   { key: 'action', label: 'Action', aliases: ['delete', 'operation', 'row action'] },

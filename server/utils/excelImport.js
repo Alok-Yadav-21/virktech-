@@ -48,7 +48,11 @@ export async function planImport(db, rows, mapping, { newOnly = false } = {}) {
     it.errors = [...it.errors]
     const stop = (msg, status = 'invalid') => { it.errors.push(msg); it.action = status }
     if (it.errors.length) { it.action = 'invalid'; continue }
-    if (!rec.barcode && !rec.sku) { stop('Needs a barcode or SKU so the product can be found again'); continue }
+    if (!rec.barcode && !rec.sku) {
+      if (rec.action === 'update' || rec.action === 'delete') { stop('Needs a barcode or SKU to find the product'); continue }
+      const miss = ['Barcode or SKU', ...missingForNew(rec)]
+      stop(`Missing: ${miss.join(', ')}`); continue
+    }
 
     const dup = [rec.barcode && `b:${rec.barcode}`, rec.sku && `s:${rec.sku}`].filter(Boolean).find((k) => seen.has(k))
     if (dup) { stop(`${dup.startsWith('b') ? 'Barcode' : 'SKU'} already used on row ${seen.get(dup)} of this file`, 'duplicate'); continue }
@@ -95,6 +99,14 @@ export async function planImport(db, rows, mapping, { newOnly = false } = {}) {
   const errors = items.filter((x) => x.action === 'invalid' || x.action === 'duplicate').slice(0, ERROR_CAP)
     .map((x) => ({ row: x.row, status: x.action, message: x.errors.join('; '), name: x.rec.name || '', barcode: x.rec.barcode || '', sku: x.rec.sku || '' }))
   const sample = (a) => items.filter((x) => x.action === a).slice(0, 8).map((x) => ({ row: x.row, name: x.rec.name || x.old?.name || '', barcode: x.rec.barcode || '', sku: x.rec.sku || '', changes: x.set ? Object.keys(x.set) : [] }))
+  // The most common reasons rows were refused, in plain words, with one example each.
+  const why = new Map()
+  for (const x of items) if (x.action === 'invalid' || x.action === 'duplicate') {
+    const k = x.errors[0]
+    const w = why.get(k) || { message: k, count: 0, example: { row: x.row, name: x.rec.name || '' } }
+    w.count++; why.set(k, w)
+  }
+  summary.reasons = [...why.values()].sort((a, b) => b.count - a.count).slice(0, 6)
   summary.samples = { add: sample('add'), update: sample('update'), delete: sample('delete') }
   summary.newCategoryNames = [...toCreate.values()].slice(0, 20).map((c) => c.name)
   return { items, toCreate, summary, errors, oldStock }

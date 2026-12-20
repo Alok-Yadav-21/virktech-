@@ -45,12 +45,12 @@ async function detail(id) {
 }
 
 // Read the stored file, plan it, and save the preview. Nothing in the product tables changes here.
-async function replan(id, buf, name, mapping, parsed, mode = 'new') {
-  const sheet = parsed || await readSheet(buf, name)
+async function replan(id, buf, name, mapping, parsed, mode = 'new', sheetName) {
+  const sheet = parsed || await readSheet(buf, name, sheetName)
   const map = mapping ? mapOf(mapping) : autoMap(sheet.headers)
   const plan = await planImport({ query }, sheet.rows, map, mode === 'update' ? {} : { newOnly: true })
   await query('UPDATE import_batches SET mapping = $2, summary = $3, errors = $4, updated_at = now() WHERE id = $1',
-    [id, JSON.stringify({ headers: sheet.headers, map, mode }), JSON.stringify(plan.summary), JSON.stringify(plan.errors)])
+    [id, JSON.stringify({ headers: sheet.headers, map, mode, sheet: sheet.sheet, sheets: sheet.sheets }), JSON.stringify(plan.summary), JSON.stringify(plan.errors)])
 }
 
 router.get('/template', wrap(async (req, res) => download(res, 'virktech-product-template.xlsx', await templateBuffer())))
@@ -167,7 +167,7 @@ router.put('/batches/:id/mapping', wrap(async (req, res) => {
   const b = await previewOnly(id)
   const old = (await query('SELECT mapping FROM import_batches WHERE id = $1', [id])).rows[0].mapping
   if (req.body.mapping != null && typeof req.body.mapping !== 'object') throw fail(400, 'Bad mapping')
-  await replan(id, b.file_data, b.file_name, req.body.mapping || old.map, null, req.body.mode ? modeOf(req.body.mode) : old.mode)
+  await replan(id, b.file_data, b.file_name, req.body.sheet && req.body.sheet !== old.sheet ? null : (req.body.mapping || old.map), null, req.body.mode ? modeOf(req.body.mode) : old.mode, req.body.sheet || old.sheet)
   res.json(await detail(id))
 }))
 
@@ -192,7 +192,7 @@ router.post('/batches/:id/apply', wrap(async (req, res) => {
     if (!b) throw fail(404, 'Not found')
     if (b.status !== 'preview') throw fail(409, 'This file was already applied')
     // Re-planned now, against today's data, so a preview that went stale can never overwrite newer changes by mistake.
-    const sheet = await readSheet(b.file_data, b.file_name)
+    const sheet = await readSheet(b.file_data, b.file_name, b.mapping.sheet)
     const plan = await planImport(db, sheet.rows, b.mapping.map, b.mapping.mode === 'update' ? {} : { newOnly: true })
     if (plan.summary.delete) {
       const given = req.body.password

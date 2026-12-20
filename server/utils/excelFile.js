@@ -21,13 +21,13 @@ export function kindOf(name, buf) {
 }
 
 // First sheet -> { headers, rows } as plain text cells. The first non-empty row is the heading row.
-export async function readSheet(buf, name) {
+export async function readSheet(buf, name, sheetName) {
   const kind = kindOf(name, buf)
   const wb = new ExcelJS.Workbook()
   let ws
   try {
     if (kind === 'csv') ws = await wb.csv.read(Readable.from(buf))
-    else { await wb.xlsx.load(buf); ws = wb.worksheets.find((s) => s.actualRowCount > 0) }
+    else { await wb.xlsx.load(buf); ws = wb.worksheets.find((s) => s.name === sheetName && s.actualRowCount > 0) || wb.worksheets.find((s) => s.actualRowCount > 0) }
   } catch {
     throw fail(400, 'The file could not be read. Is it damaged or password protected?')
   }
@@ -42,7 +42,8 @@ export async function readSheet(buf, name) {
   const headers = (all.shift() || []).map((h) => cellText(h))
   while (headers.length && !headers[headers.length - 1]) headers.pop()
   if (!headers.length) throw fail(400, 'The first row must hold the column headings')
-  return { headers, rows: all.map((r) => headers.map((_, i) => r[i] ?? null)) }
+  const sheets = kind === 'csv' ? [] : wb.worksheets.filter((s) => s.actualRowCount > 1).map((s) => s.name)
+  return { headers, sheet: ws.name, sheets, rows: all.map((r) => headers.map((_, i) => r[i] ?? null)) }
 }
 
 const style = (ws) => {
