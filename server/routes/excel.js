@@ -23,6 +23,7 @@ const oneFile = (req, res, next) => upload.single('file')(req, res, (e) => {
 })
 
 const LOCK = 7001 // one import or rollback at a time, so two uploads cannot corrupt each other
+const modeOf = (m) => (m === 'update' ? 'update' : 'new') // new = products already in the database are skipped
 const idOf = (req) => { if (!Number.isInteger(+req.params.id)) throw fail(404, 'Not found'); return +req.params.id }
 const download = (res, name, buf) => {
   res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' })
@@ -44,12 +45,12 @@ async function detail(id) {
 }
 
 // Read the stored file, plan it, and save the preview. Nothing in the product tables changes here.
-async function replan(id, buf, name, mapping, parsed) {
+async function replan(id, buf, name, mapping, parsed, mode = 'new') {
   const sheet = parsed || await readSheet(buf, name)
   const map = mapping ? mapOf(mapping) : autoMap(sheet.headers)
-  const plan = await planImport({ query }, sheet.rows, map)
+  const plan = await planImport({ query }, sheet.rows, map, mode === 'update' ? {} : { newOnly: true })
   await query('UPDATE import_batches SET mapping = $2, summary = $3, errors = $4, updated_at = now() WHERE id = $1',
-    [id, JSON.stringify({ headers: sheet.headers, map }), JSON.stringify(plan.summary), JSON.stringify(plan.errors)])
+    [id, JSON.stringify({ headers: sheet.headers, map, mode }), JSON.stringify(plan.summary), JSON.stringify(plan.errors)])
 }
 
 router.get('/template', wrap(async (req, res) => download(res, 'virktech-product-template.xlsx', await templateBuffer())))
@@ -107,6 +108,24 @@ router.get('/products', wrap(async (req, res) => {
   res.set('X-Total-Count', String(total)).json(rows)
 }))
 
+// One product typed in by hand (no file). Same checks as a file row: a barcode or SKU that is already in use is refused.
+router.post('/products', wrap(async (req, res) => {
+  const body = req.body || {}
+  const cells = FIELDS.map((f) => (f.key === 'action' ? 'add' : body[f.key] ?? ''))
+  const map = Object.fromEntries(FIELDS.map((f, i) => [f.key, i]))
+  const made = await tx(async (db) => {
+    await db.query('SELECT pg_advisory_xact_lock($1)', [LOCK])
+    const plan = await planImport(db, [cells], map)
+    const it = plan.items[0]
+    if (!it) throw fail(400, 'Fill in the product details')
+    if (it.action === 'duplicate') throw fail(409, 'A product with that barcode or SKU already exists')
+    if (it.action !== 'add') throw fail(400, it.errors.join('; ') || 'That product cannot be added')
+    await applyPlan(db, plan)
+    return it.id
+  })
+  res.status(201).json({ id: made })
+}))
+
 // Whole product database as a file in the template's layout, plus a second sheet with stock per branch.
 router.get('/export', wrap(async (req, res) => {
   const { rows } = await query(
@@ -114,8 +133,8 @@ router.get('/export', wrap(async (req, res) => {
        UNION ALL SELECT c.id, path.label || ' > ' || c.name FROM categories c JOIN path ON c.parent_id = path.id)
      SELECT p.name, p.barcode, p.sku, path.label AS category, p.price, p.was_price, p.cost_price, p.brand, p.condition, p.description, p.image, p.active
      FROM products p JOIN path ON path.id = p.category_id WHERE NOT p.removed ORDER BY p.id`)
-  const heads = ['Product Name', 'Barcode', 'SKU / Product ID', 'Category', 'Selling Price', 'Was Price', 'Cost Price', 'Brand', 'Condition', 'Description', 'Product Image URL', 'Status']
-  const buf = await sheetBuffer('Products', heads, rows.map((r) => [r.name, r.barcode ?? '', r.sku ?? '', r.category, r.price, r.was_price ?? '', r.cost_price ?? '', r.brand ?? '', r.condition, r.description ?? '', r.image ?? '', r.active ? 'Active' : 'Hidden']))
+  const heads = ['Product Name', 'Barcode', 'SKU / Product ID', 'Category', 'Selling Price', 'Was Price', 'Cost Price', 'Brand', 'Condition', 'Description', 'Product Image URL', 'Status', 'Action']
+  const buf = await sheetBuffer('Products', heads, rows.map((r) => [r.name, r.barcode ?? '', r.sku ?? '', r.category, r.price, r.was_price ?? '', r.cost_price ?? '', r.brand ?? '', r.condition, r.description ?? '', r.image ?? '', r.active ? 'Active' : 'Hidden', '']))
   download(res, `virktech-products-${new Date().toISOString().slice(0, 10)}.xlsx`, buf)
 }))
 
@@ -129,7 +148,7 @@ router.post('/batches', oneFile, wrap(async (req, res) => {
   const name = req.file.originalname.replace(/[^\w .()-]/g, '_').slice(0, 150)
   const parsed = await readSheet(req.file.buffer, name) // refuse a bad file before anything is stored
   const { rows } = await query('INSERT INTO import_batches (file_name, file_data, uploaded_by) VALUES ($1, $2, $3) RETURNING id', [name, req.file.buffer, req.user.id])
-  await replan(rows[0].id, req.file.buffer, name, null, parsed)
+  await replan(rows[0].id, req.file.buffer, name, null, parsed, modeOf(req.body.mode))
   res.status(201).json(await detail(rows[0].id))
 }))
 
@@ -146,8 +165,9 @@ const previewOnly = async (id) => {
 router.put('/batches/:id/mapping', wrap(async (req, res) => {
   const id = idOf(req)
   const b = await previewOnly(id)
-  if (!req.body.mapping || typeof req.body.mapping !== 'object') throw fail(400, 'Mapping is required')
-  await replan(id, b.file_data, b.file_name, req.body.mapping)
+  const old = (await query('SELECT mapping FROM import_batches WHERE id = $1', [id])).rows[0].mapping
+  if (req.body.mapping != null && typeof req.body.mapping !== 'object') throw fail(400, 'Bad mapping')
+  await replan(id, b.file_data, b.file_name, req.body.mapping || old.map, null, req.body.mode ? modeOf(req.body.mode) : old.mode)
   res.json(await detail(id))
 }))
 
@@ -159,7 +179,7 @@ router.post('/batches/:id/file', oneFile, wrap(async (req, res) => {
   const name = req.file.originalname.replace(/[^\w .()-]/g, '_').slice(0, 150)
   const parsed = await readSheet(req.file.buffer, name)
   await query('UPDATE import_batches SET file_name = $2, file_data = $3 WHERE id = $1', [id, name, req.file.buffer])
-  await replan(id, req.file.buffer, name, null, parsed)
+  await replan(id, req.file.buffer, name, null, parsed, modeOf(req.body.mode))
   res.json(await detail(id))
 }))
 
@@ -173,7 +193,7 @@ router.post('/batches/:id/apply', wrap(async (req, res) => {
     if (b.status !== 'preview') throw fail(409, 'This file was already applied')
     // Re-planned now, against today's data, so a preview that went stale can never overwrite newer changes by mistake.
     const sheet = await readSheet(b.file_data, b.file_name)
-    const plan = await planImport(db, sheet.rows, b.mapping.map)
+    const plan = await planImport(db, sheet.rows, b.mapping.map, b.mapping.mode === 'update' ? {} : { newOnly: true })
     if (plan.summary.delete) {
       const given = req.body.password
       if (!given) throw fail(403, `This file deletes ${plan.summary.delete} product(s). Enter your password to confirm`)
@@ -228,3 +248,4 @@ router.delete('/batches/:id', wrap(async (req, res) => {
 }))
 
 export default router
+

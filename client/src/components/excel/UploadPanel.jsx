@@ -4,7 +4,7 @@ import api from '../../api'
 import { askPassword } from '../../passwordGate'
 import { Pill } from '../ui/primitives'
 
-const COUNTS = [['add', 'New products', 'success'], ['update', 'Updated', 'neutral'], ['unchanged', 'No change', 'neutral'], ['duplicate', 'Duplicates', 'warn'], ['invalid', 'Invalid', 'danger'], ['delete', 'To delete', 'danger']]
+const COUNTS = [['add', 'New products', 'success'], ['update', 'Updated', 'neutral'], ['unchanged', 'No change', 'neutral'], ['duplicate', 'Duplicates skipped', 'warn'], ['invalid', 'Invalid', 'danger'], ['delete', 'To delete', 'danger']]
 
 // Drop a file, check the preview (nothing is saved yet), fix column mapping if needed, then publish.
 export default function UploadPanel({ onDone }) {
@@ -13,11 +13,12 @@ export default function UploadPanel({ onDone }) {
   const [over, setOver] = useState(false)
   const input = useRef()
   const [map, setMap] = useState(null) // headings -> field, edited by hand
+  const [mode, setMode] = useState('new') // new = skip products already in the database
 
   const send = async (file) => {
     setBusy(true)
     try {
-      const form = new FormData(); form.append('file', file)
+      const form = new FormData(); form.append('file', file); form.append('mode', mode)
       const r = await api.post('/excel/batches', form)
       setBatch(r.data); setMap(r.data.mapping.map)
     } catch { /* toasted by api.js */ } finally { setBusy(false) }
@@ -26,6 +27,10 @@ export default function UploadPanel({ onDone }) {
   const remap = async () => {
     setBusy(true)
     try { const r = await api.put(`/excel/batches/${batch.id}/mapping`, { mapping: map }); setBatch(r.data); toast.success('Preview updated') } catch { /* toasted */ } finally { setBusy(false) }
+  }
+  const switchMode = async (m) => {
+    setMode(m); setBusy(true)
+    try { setBatch((await api.put(`/excel/batches/${batch.id}/mapping`, { mode: m })).data) } catch { /* toasted */ } finally { setBusy(false) }
   }
   const apply = async () => {
     const body = {}
@@ -77,6 +82,12 @@ export default function UploadPanel({ onDone }) {
         ))}
       </div>
       {s.newCategories > 0 && <p className="small">{s.newCategories} new categor{s.newCategories === 1 ? 'y' : 'ies'} will be created: {s.newCategoryNames.join(', ')}{s.newCategories > 20 ? '…' : ''}</p>}
+      <div className="mb-3 small">
+        <div className="form-check"><input className="form-check-input" type="radio" id="mode-new" checked={mode === 'new'} disabled={busy} onChange={() => switchMode('new')} />
+          <label className="form-check-label" htmlFor="mode-new"><strong>Add new products only.</strong> Products already in the database (same barcode or SKU) are skipped and left unchanged.</label></div>
+        <div className="form-check"><input className="form-check-input" type="radio" id="mode-update" checked={mode === 'update'} disabled={busy} onChange={() => switchMode('update')} />
+          <label className="form-check-label" htmlFor="mode-update"><strong>Add new and update existing.</strong> Products already there get the prices and details from the file.</label></div>
+      </div>
       <details className="mb-3" open={!s.add && !s.update && !s.delete}>
         <summary className="fw-semibold">Match columns ({heads.length} found)</summary>
         <div className="row g-2 mt-1">

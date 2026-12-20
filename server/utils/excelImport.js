@@ -7,7 +7,7 @@ const low = (s) => s.toLowerCase()
 
 // Works out, without writing anything, what each spreadsheet row would do. `db` is the pool or a transaction client.
 // Products are found by barcode or SKU only, so the same name with different barcodes always stays separate.
-export async function planImport(db, rows, mapping) {
+export async function planImport(db, rows, mapping, { newOnly = false } = {}) {
   const { rows: cats } = await db.query('SELECT id, name, parent_id FROM categories')
   const catId = new Map(cats.map((c) => [`${c.parent_id ?? 0}|${low(c.name)}`, c.id]))
   const { rows: brs } = await db.query('SELECT id, name, area FROM branches')
@@ -65,6 +65,8 @@ export async function planImport(db, rows, mapping) {
     if (rec.action === 'add' && found) { stop('Already exists (barcode or SKU is in use)', 'duplicate'); continue }
     if ((rec.action === 'update' || rec.action === 'delete') && !found) { stop('No product with that barcode or SKU to ' + rec.action); continue }
 
+    // Add-only mode: a product that is already there is never added twice and never changed, it is just skipped.
+    if (found && newOnly && !rec.action) { stop('Already in the database, skipped', 'duplicate'); continue }
     if (found && rec.action === 'delete') { it.action = 'delete'; it.id = found.id; it.old = { id: found.id, active: found.active, barcode: found.barcode, sku: found.sku }; continue }
 
     if (!found) {

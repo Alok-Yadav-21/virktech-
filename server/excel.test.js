@@ -21,7 +21,7 @@ async function xlsx(rows, headers = ['Product Name', 'Barcode', 'SKU / Product I
   ws.addRow(headers); rows.forEach((r) => ws.addRow(r))
   return Buffer.from(await wb.xlsx.writeBuffer())
 }
-const upload = (buf, name = 'test.xlsx') => admin.post('/api/excel/batches').attach('file', buf, name)
+const upload = (buf, name = 'test.xlsx', mode) => { const r = admin.post('/api/excel/batches'); if (mode) r.field('mode', mode); return r.attach('file', buf, name) }
 const count = async () => (await query("SELECT count(*)::int AS n FROM products WHERE barcode LIKE 'XT%'")).rows[0].n
 
 beforeAll(async () => {
@@ -83,7 +83,7 @@ test('a second file adds to the same database and updates by barcode without dup
     ['XT Cola', 'XT001', '', '', 2.5, '', 4, 'Belvedere', ''], // price + stock change
     ['XT Cola', 'XT002', '', '', 1.2, '', '', '', ''], // nothing changed
     ['XT Fanta', 'XT010', '', 'XT Cat A', 1, 0.4, '', '', ''], // new
-  ]))
+  ]), 'test.xlsx', 'update')
   expect(up.body.summary).toMatchObject({ add: 1, update: 1, unchanged: 1 })
   expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})).status).toBe(200)
   expect(await count()).toBe(before + 1)
@@ -150,4 +150,28 @@ test('a file can be downloaded again and its history entry deleted with the pass
   expect((await admin.get(`/api/excel/batches/${id}/file`)).status).toBe(200)
   expect((await admin.delete(`/api/excel/batches/${id}`)).status, 'no password').toBe(403)
   expect((await admin.delete(`/api/excel/batches/${id}`).set('x-admin-password', PW)).status).toBe(200)
+})
+
+test('add-only mode (the default) skips products already in the database and never changes them', async () => {
+  const rows = [['XT Cola', 'XT001', '', 'XT Cat A', 99, 1, '', '', ''], ['XT Brand New', 'XT040', '', 'XT Cat A', 1, 1, '', '', '']]
+  const up = await upload(await xlsx(rows))
+  expect(up.body.summary).toMatchObject({ add: 1, update: 0, duplicate: 1 })
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})).status).toBe(200)
+  expect((await query("SELECT price FROM products WHERE barcode = 'XT001'")).rows[0].price, 'old product untouched').toBe(1)
+  expect((await query("SELECT count(*)::int AS n FROM products WHERE barcode = 'XT040'")).rows[0].n).toBe(1)
+  const again = await upload(await xlsx(rows))
+  expect(again.body.summary, 'uploading the same file again adds nothing').toMatchObject({ add: 0, duplicate: 2 })
+  const sw = await admin.put(`/api/excel/batches/${again.body.id}/mapping`).send({ mode: 'update' })
+  expect(sw.body.summary.update, 'switching to update mode').toBe(1)
+})
+
+test('a product can be added by hand, and a barcode already in use is refused', async () => {
+  const body = { name: 'XT Manual', barcode: 'XT050', category: 'XT Cat A > XT Cat M', price: 5, costPrice: 2, stock: 3, branch: 'Belvedere' }
+  const ok = await admin.post('/api/excel/products').send(body)
+  expect(ok.status).toBe(201)
+  expect((await query("SELECT s.stock FROM branch_stock s WHERE s.product_id = $1", [ok.body.id])).rows[0].stock).toBe(3)
+  expect((await admin.post('/api/excel/products').send(body)).status).toBe(409)
+  expect((await admin.post('/api/excel/products').send({ ...body, barcode: 'XT051', price: 'abc' })).status).toBe(400)
+  expect((await admin.post('/api/excel/products').send({ name: 'XT NoCode', category: 'XT Cat A', price: 1, costPrice: 1 })).status, 'needs a barcode or SKU').toBe(400)
+  expect((await request(app).post('/api/excel/products').send(body)).status).toBe(401)
 })

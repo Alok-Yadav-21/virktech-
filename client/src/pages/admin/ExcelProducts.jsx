@@ -3,11 +3,12 @@ import useFetch from '../../hooks/useFetch'
 import UploadPanel from '../../components/excel/UploadPanel'
 import FilesTable from '../../components/excel/FilesTable'
 import ProductsTable from '../../components/excel/ProductsTable'
+import ManualAdd from '../../components/excel/ManualAdd'
 import BulkGenerator from '../../components/excel/BulkGenerator'
 import { ErrorState, Skeleton, Pill } from '../../components/ui/primitives'
 import { when } from '../../format'
 
-const TABS = [['upload', 'Upload'], ['files', 'Files & history'], ['products', 'Products'], ['bulk', 'Bulk entry']]
+const TABS = [['upload', 'Upload'], ['manual', 'Add by hand'], ['files', 'Files & history'], ['products', 'Products'], ['bulk', 'Bulk entry']]
 
 // Excel & Product Management: Excel is the bulk way to change the product database; the website reads the same database.
 export default function ExcelProducts() {
@@ -27,7 +28,7 @@ export default function ExcelProducts() {
         <h1 className="h3 mb-0">Excel &amp; Products</h1>
         <div className="d-flex gap-2 flex-wrap">
           <a className="btn btn-outline-secondary btn-sm" href="/api/excel/template">Download template</a>
-          <a className="btn btn-outline-secondary btn-sm" href="/api/excel/export">Export all products</a>
+          <a className="btn btn-outline-secondary btn-sm" href="/api/excel/export">Download current products</a>
         </div>
       </div>
       <div className="row g-2">
@@ -46,6 +47,7 @@ export default function ExcelProducts() {
       </div>
       {tab === 'upload' && <UploadPanel onDone={() => { changed(); setTab('files') }} />}
       {tab === 'files' && <FilesTable version={version} onChange={changed} />}
+      {tab === 'manual' && <ManualAdd onDone={changed} />}
       {tab === 'bulk' && <BulkGenerator />}
       {tab === 'products' && (
         <>
