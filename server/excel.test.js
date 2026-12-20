@@ -219,3 +219,10 @@ test('pick a category once: its sub-categories and prices are fetched and only b
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(sheet.body)
   expect(wb.worksheets[0].actualRowCount, 'header + 2 rows for each of the leaf sub-categories').toBeGreaterThanOrEqual(1 + 2 * 2)
 })
+
+test('the downloaded problems list is refused with a plain message if uploaded again', async () => {
+  const buf = await xlsx([[2, 'invalid', 'Missing: Barcode or SKU', 'Thing', '', '']], ['Row', 'Status', 'Problem', 'Product Name', 'Barcode', 'SKU / Product ID'])
+  const r = await upload(buf)
+  expect(r.status).toBe(400)
+  expect(r.body.message).toMatch(/list of problems/)
+})

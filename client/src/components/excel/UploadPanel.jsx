@@ -5,6 +5,16 @@ import { askPassword } from '../../passwordGate'
 
 const n = (x) => (x ?? 0).toLocaleString('en-GB')
 
+// A plain-words next step for each kind of problem.
+function adviceFor(message) {
+  if (/already in the database|already used|already exists/i.test(message)) return { ok: true, text: 'These products are already in the shop, so they were skipped on purpose.' }
+  if (/^Missing:|is missing/i.test(message)) return { ok: false, text: 'Fill in the missing columns for these rows in your file, then upload it again. Every product needs a barcode or SKU, a category, a selling price and a bought-for price.' }
+  if (/must be a number|whole number/i.test(message)) return { ok: false, text: 'Put only numbers (like 9.99) in that column. If the numbers are fine, the wrong column may be matched: open More options and check which column is which.' }
+  if (/Branch/i.test(message)) return { ok: false, text: 'Write the branch exactly as it is named in the shop (for example Belvedere), or leave the stock and branch columns empty.' }
+  if (/Active or Hidden|Condition/i.test(message)) return { ok: false, text: 'Use the allowed words only (Status: Active or Hidden, Condition: New, Used or Refurbished), or leave the column empty.' }
+  return { ok: false, text: 'Correct these rows in your file and upload it again, or open More options to check the column matching.' }
+}
+
 // Drop a file, read the plain-English result (nothing is saved yet), then publish.
 // Column matching and "update existing" live under More options, so the normal path is: upload, check, publish.
 export default function UploadPanel({ onDone }) {
@@ -94,15 +104,19 @@ export default function UploadPanel({ onDone }) {
       )}
 
       {s.reasons?.length > 0 && (
-        <div>
-          <div className="fw-semibold mb-1">Why rows were skipped</div>
-          <ul className="mb-2">
-            {s.reasons.map((r) => (
-              <li key={r.message}><strong>{n(r.count)} row{r.count === 1 ? '' : 's'}:</strong> {r.message}
-                <span className="text-secondary small"> (for example row {r.example.row}{r.example.name ? `: ${r.example.name.slice(0, 60)}` : ''})</span></li>
-            ))}
-          </ul>
-          <div className="small text-secondary">To fix: put the missing information in your file (or choose the right sheet, or check the column matching under More options), then choose the file again.</div>
+        <div className="d-grid gap-2">
+          <div className="fw-semibold">What needs fixing</div>
+          {s.reasons.map((r) => {
+            const tip = adviceFor(r.message)
+            return (
+              <div key={r.message} className={`border rounded p-2 ${tip.ok ? '' : 'border-danger-subtle'}`}>
+                <div><strong>{n(r.count)} row{r.count === 1 ? '' : 's'}:</strong> {r.message}</div>
+                <div className="small text-secondary">Example: row {r.example.row} in your file{r.example.name ? ` (${r.example.name.slice(0, 50)})` : ''}</div>
+                <div className="small mt-1"><strong>{tip.ok ? 'Nothing to do:' : 'How to fix:'}</strong> {tip.text}</div>
+              </div>
+            )
+          })}
+          {batch.errorCount > 0 && <div className="small text-secondary">Download the list of problems to see every row. That list is only for reading. Do not upload it again.</div>}
         </div>
       )}
 

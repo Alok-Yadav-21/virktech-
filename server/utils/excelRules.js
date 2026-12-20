@@ -59,7 +59,7 @@ export function cellText(v) {
 const money = (s, label, errors) => {
   if (s === '') return undefined
   const n = Number(s.replace(/[£,\s]/g, ''))
-  if (!Number.isFinite(n) || n < 0 || n > 9_999_999) { errors.push(`${label} "${s}" is not a valid price`); return undefined }
+  if (!Number.isFinite(n) || n < 0 || n > 9_999_999) { errors.push(`${label} must be a number like 9.99, but the file has "${s.slice(0, 40)}"`); return undefined }
   return Math.round(n * 100) / 100
 }
 const yes = (s) => /^(1|yes|y|true|active|live|on|visible)$/i.test(s)
@@ -89,7 +89,7 @@ export function readRow(cells, mapping) {
   const stock = get('stock')
   if (stock !== '') {
     const n = Number(stock.replace(/,/g, ''))
-    if (!Number.isInteger(n) || n < 0 || n > 1_000_000) errors.push(`Stock "${stock}" must be a whole number, 0 or more`)
+    if (!Number.isInteger(n) || n < 0 || n > 1_000_000) errors.push(`Stock must be a whole number like 5, but the file has "${stock.slice(0, 40)}"`)
     else rec.stock = n
   }
   const cond = get('condition')

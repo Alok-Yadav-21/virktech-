@@ -42,6 +42,11 @@ export async function readSheet(buf, name, sheetName) {
   const headers = (all.shift() || []).map((h) => cellText(h))
   while (headers.length && !headers[headers.length - 1]) headers.pop()
   if (!headers.length) throw fail(400, 'The first row must hold the column headings')
+  // The problems list this page downloads has Row / Status / Problem columns. It is easy to upload it by mistake.
+  const low = headers.map((h) => h.toLowerCase())
+  if (low.includes('problem') && low.includes('row') && low.includes('status')) {
+    throw fail(400, 'This is the list of problems you downloaded, not a product list. Upload your own product file instead (use "Download template" for the right layout).')
+  }
   const sheets = kind === 'csv' ? [] : wb.worksheets.filter((s) => s.actualRowCount > 1).map((s) => s.name)
   return { headers, sheet: ws.name, sheets, rows: all.map((r) => headers.map((_, i) => r[i] ?? null)) }
 }
