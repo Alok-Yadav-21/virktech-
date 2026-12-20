@@ -1,0 +1,153 @@
+import { test, expect, beforeAll, afterAll } from 'vitest'
+import request from 'supertest'
+import ExcelJS from 'exceljs'
+import app from './app.js'
+import pool, { query } from './db.js'
+
+// The Excel import: preview writes nothing, apply is one transaction, same name + different barcodes stay separate, rollback restores.
+const admin = request.agent(app)
+const staff = request.agent(app)
+const PW = 'Password123!'
+const clean = async () => {
+  await query("DELETE FROM branch_stock WHERE product_id IN (SELECT id FROM products WHERE barcode LIKE 'XT%' OR sku LIKE 'XT%')")
+  await query("DELETE FROM products WHERE barcode LIKE 'XT%' OR sku LIKE 'XT%' OR name LIKE 'XT %'")
+  await query("DELETE FROM categories WHERE name LIKE 'XT Cat%'")
+  await query('DELETE FROM import_batches')
+}
+
+async function xlsx(rows, headers = ['Product Name', 'Barcode', 'SKU / Product ID', 'Category', 'Selling Price', 'Cost Price', 'Stock Quantity', 'Branch', 'Action']) {
+  const wb = new ExcelJS.Workbook()
+  const ws = wb.addWorksheet('Products')
+  ws.addRow(headers); rows.forEach((r) => ws.addRow(r))
+  return Buffer.from(await wb.xlsx.writeBuffer())
+}
+const upload = (buf, name = 'test.xlsx') => admin.post('/api/excel/batches').attach('file', buf, name)
+const count = async () => (await query("SELECT count(*)::int AS n FROM products WHERE barcode LIKE 'XT%'")).rows[0].n
+
+beforeAll(async () => {
+  await clean()
+  expect((await admin.post('/api/auth/login').send({ email: 'admin@demo.com', password: PW })).status).toBe(200)
+})
+afterAll(async () => { await clean(); await pool.end() })
+
+test('only the admin can use the Excel routes', async () => {
+  expect((await request(app).get('/api/excel/overview')).status).toBe(401)
+  expect((await request(app).post('/api/excel/batches')).status).toBe(401)
+  const pin = (await query("SELECT pin FROM users WHERE role = 'staff' AND active LIMIT 1")).rows[0].pin
+  expect((await staff.post('/api/auth/pin-login').send({ pin, branchId: 1 })).status).toBeLessThan(300)
+  expect((await staff.get('/api/excel/overview')).status).toBe(403)
+  expect((await staff.get('/api/excel/export')).status).toBe(403)
+})
+
+test('bad files are refused: wrong type, fake xlsx, old xls', async () => {
+  expect((await upload(Buffer.from('hello'), 'x.txt')).status).toBe(400)
+  expect((await upload(Buffer.from('not a zip'), 'x.xlsx')).status).toBe(400)
+  expect((await upload(Buffer.from('a'), 'x.xls')).body.message).toMatch(/xlsx/)
+  expect((await admin.post('/api/excel/batches')).status).toBe(400)
+})
+
+test('preview writes nothing; apply adds same-named products with different barcodes as separate records', async () => {
+  const before = await count()
+  const buf = await xlsx([
+    ['XT Cola', 'XT001', '', 'XT Cat A > XT Cat B', 1, 0.5, 10, 'Belvedere', ''],
+    ['XT Cola', 'XT002', '', 'XT Cat A > XT Cat B', 1.2, 0.5, '', '', ''],
+    ['XT Cola', 'XT003', 'XTSKU3', 'XT Cat A', 1.5, 0.6, '', '', ''],
+    ['XT Cola', 'XT001', '', 'XT Cat A', 9, 1, '', '', ''], // same barcode twice in the file
+    ['', 'XT004', '', 'XT Cat A', 1, 1, '', '', ''], // no name
+    ['XT Bad', 'XT005', '', 'XT Cat A', 'abc', 1, '', '', ''], // bad price
+    ['XT NoId', '', '', 'XT Cat A', 1, 1, '', '', ''], // no barcode or SKU
+  ])
+  const up = await upload(buf)
+  expect(up.status).toBe(201)
+  expect(up.body.summary).toMatchObject({ rows: 7, add: 3, duplicate: 1, invalid: 3, newCategories: 2 })
+  expect(await count(), 'preview wrote nothing').toBe(before)
+  expect((await query("SELECT count(*)::int AS n FROM categories WHERE name LIKE 'XT Cat%'")).rows[0].n).toBe(0)
+
+  const errs = await admin.get(`/api/excel/batches/${up.body.id}/errors`)
+  expect(errs.status).toBe(200)
+  expect(errs.headers['content-type']).toMatch(/spreadsheetml/)
+
+  const done = await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})
+  expect(done.status).toBe(200)
+  expect(done.body.status).toBe('applied')
+  expect(await count()).toBe(before + 3)
+  const cola = (await query("SELECT barcode, price FROM products WHERE name = 'XT Cola' ORDER BY barcode")).rows
+  expect(cola.map((r) => r.barcode)).toEqual(['XT001', 'XT002', 'XT003'])
+  expect((await query("SELECT s.stock FROM branch_stock s JOIN products p ON p.id = s.product_id WHERE p.barcode = 'XT001'")).rows[0].stock).toBe(10)
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})).status, 'cannot apply twice').toBe(409)
+})
+
+test('a second file adds to the same database and updates by barcode without duplicating', async () => {
+  const before = await count()
+  const up = await upload(await xlsx([
+    ['XT Cola', 'XT001', '', '', 2.5, '', 4, 'Belvedere', ''], // price + stock change
+    ['XT Cola', 'XT002', '', '', 1.2, '', '', '', ''], // nothing changed
+    ['XT Fanta', 'XT010', '', 'XT Cat A', 1, 0.4, '', '', ''], // new
+  ]))
+  expect(up.body.summary).toMatchObject({ add: 1, update: 1, unchanged: 1 })
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})).status).toBe(200)
+  expect(await count()).toBe(before + 1)
+  const p = (await query("SELECT price FROM products WHERE barcode = 'XT001'")).rows[0]
+  expect(p.price).toBe(2.5)
+
+  // roll back only the latest import: price goes back, Fanta goes away
+  const rb = await admin.post(`/api/excel/batches/${up.body.id}/rollback`)
+  expect(rb.status).toBe(200)
+  expect(rb.body.status).toBe('rolled_back')
+  expect((await query("SELECT price FROM products WHERE barcode = 'XT001'")).rows[0].price).toBe(1)
+  expect((await query("SELECT stock FROM branch_stock s JOIN products p ON p.id = s.product_id WHERE p.barcode = 'XT001'")).rows[0].stock).toBe(10)
+  expect(await count()).toBe(before)
+})
+
+test('only the newest applied import can be rolled back', async () => {
+  const list = (await admin.get('/api/excel/batches')).body
+  const first = list.filter((b) => b.status === 'applied').pop()
+  const second = await upload(await xlsx([['XT Two', 'XT020', '', 'XT Cat A', 1, 1, '', '', '']]))
+  await admin.post(`/api/excel/batches/${second.body.id}/apply`).send({})
+  expect((await admin.post(`/api/excel/batches/${first.id}/rollback`)).status).toBe(409)
+  expect((await admin.post(`/api/excel/batches/${second.body.id}/rollback`)).status).toBe(200)
+})
+
+test('deleting through Excel needs the password and can be rolled back', async () => {
+  const up = await upload(await xlsx([['', 'XT002', '', '', '', '', '', '', 'delete']]))
+  expect(up.body.summary.delete).toBe(1)
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({})).status).toBe(403)
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({ password: 'wrong' })).status).toBe(403)
+  expect((await query("SELECT removed FROM products WHERE barcode = 'XT002'")).rows.length, 'still there').toBe(1)
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/apply`).send({ password: PW })).status).toBe(200)
+  expect((await query("SELECT count(*)::int AS n FROM products WHERE name = 'XT Cola' AND NOT removed")).rows[0].n).toBe(2)
+  expect((await admin.post(`/api/excel/batches/${up.body.id}/rollback`)).status).toBe(200)
+  expect((await query("SELECT count(*)::int AS n FROM products WHERE barcode = 'XT002' AND NOT removed")).rows[0].n).toBe(1)
+})
+
+test('columns can be re-mapped by hand', async () => {
+  const buf = await xlsx([['XT Mapped', 'XT030', 'XT Cat A', 3, 1]], ['Thing', 'Code', 'Where', 'Money', 'Paid'])
+  const up = await upload(buf)
+  expect(up.body.summary.add, 'unknown headings: nothing recognised').toBe(0)
+  const map = { name: 0, barcode: 1, category: 2, price: 3, costPrice: 4 }
+  const re = await admin.put(`/api/excel/batches/${up.body.id}/mapping`).send({ mapping: map })
+  expect(re.body.summary.add).toBe(1)
+})
+
+test('overview, product table, template, export and bulk generator work', async () => {
+  const o = await admin.get('/api/excel/overview')
+  expect(o.status).toBe(200)
+  expect(o.body.products).toBeGreaterThan(0)
+  expect(Array.isArray(o.body.byCategory)).toBe(true)
+  const t = await admin.get('/api/excel/products?q=XT%20Cola&limit=10')
+  expect(t.status).toBe(200)
+  expect(Number(t.headers['x-total-count'])).toBeGreaterThanOrEqual(2)
+  for (const p of ['template', 'export']) expect((await admin.get(`/api/excel/${p}`)).headers['content-type']).toMatch(/spreadsheetml/)
+  const g = await admin.post('/api/excel/generate').send({ name: 'Coca Cola', category: 'Drinks', count: 100 }).buffer().parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))) })
+  expect(g.status).toBe(200)
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(g.body)
+  expect(wb.worksheets[0].actualRowCount).toBe(101)
+  expect((await admin.post('/api/excel/generate').send({ name: 'x', count: 0 })).status).toBe(400)
+})
+
+test('a file can be downloaded again and its history entry deleted with the password', async () => {
+  const id = (await admin.get('/api/excel/batches')).body[0].id
+  expect((await admin.get(`/api/excel/batches/${id}/file`)).status).toBe(200)
+  expect((await admin.delete(`/api/excel/batches/${id}`)).status, 'no password').toBe(403)
+  expect((await admin.delete(`/api/excel/batches/${id}`).set('x-admin-password', PW)).status).toBe(200)
+})

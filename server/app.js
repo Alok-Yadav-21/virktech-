@@ -27,6 +27,7 @@ import staffRoleRoutes from './routes/staffRoles.js'
 import shiftRoutes from './routes/shifts.js'
 import tillRoutes from './routes/till.js'
 import branchRoutes from './routes/branchStock.js'
+import excelRoutes from './routes/excel.js'
 import { products, categories, services, branches } from './routes/catalogue.js'
 
 const app = express()
@@ -84,6 +85,7 @@ app.use('/api/users', userRoutes)
 app.use('/api/staff-roles', staffRoleRoutes)
 app.use('/api/shifts', shiftRoutes)
 app.use('/api/till', tillRoutes)
+app.use('/api/excel', excelRoutes)
 app.use('/api/branch', protect, requireRole('staff'), branchRoutes)
 app.use('/api', notFound)
 

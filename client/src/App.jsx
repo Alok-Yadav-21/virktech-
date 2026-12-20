@@ -50,6 +50,7 @@ import VapeMargins from './pages/vapes/VapeMargins'
 import * as vapeCfg from './pages/vapes/vapeConfig'
 import CrudPage from './pages/admin/CrudPage'
 import Categories from './pages/admin/Categories'
+import ExcelProducts from './pages/admin/ExcelProducts'
 import * as catalogue from './pages/admin/catalogueConfig'
 import * as userPages from './pages/admin/usersConfig'
 
@@ -132,6 +133,7 @@ export default function App() {
         <Route key="profit" path="profit" element={<Margins />} />,
         <Route key="rep" path="reports/:branchId?" element={<Reports />} />, // one page, so a chosen date range survives clicking into a branch
         <Route key="hours" path="hours" element={<Hours />} />,
+        <Route key="excel" path="excel" element={<ExcelProducts />} />,
         <Route key="cats" path="categories" element={<Categories />} />,
         <Route key="cats2" path="categories/:id" element={<Categories />} />,
         ...Object.entries({ ...catalogue, ...userPages }).map(([path, cfg]) => <Route key={path} path={path} element={<CrudPage key={path} {...cfg} />} />),

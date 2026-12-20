@@ -124,6 +124,7 @@ export const WORKSPACE = {
       { to: '/admin/tradeins', label: 'Trade-ins', icon: 'swap' },
       { to: '/admin/loyalty', label: 'Loyalty adjust', icon: 'gift' },
       { section: 'Catalogue', to: '/admin/products', label: 'Products', icon: 'bag' },
+      { to: '/admin/excel', label: 'Excel & Products', icon: 'list' },
       { to: '/admin/categories', label: 'Categories', icon: 'tag' },
       { to: '/admin/services', label: 'Services', icon: 'list' },
       { section: 'Inventory', to: '/admin/stock', label: 'Stock by branch', icon: 'box' },
